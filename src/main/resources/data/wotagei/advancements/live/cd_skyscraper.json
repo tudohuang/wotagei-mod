@@ -1,0 +1,20 @@
+{
+  "parent": "wotagei:live/cd_tower",
+  "display": {
+    "icon": {
+      "item": "wotagei:cd"
+    },
+    "title": {
+      "translate": "advancement.wotagei.cd_skyscraper"
+    },
+    "description": {
+      "translate": "advancement.wotagei.cd_skyscraper.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

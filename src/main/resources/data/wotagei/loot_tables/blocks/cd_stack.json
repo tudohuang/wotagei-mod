@@ -1,0 +1,224 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "wotagei:cd_opened",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": 1,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 2,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "2"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 3,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "3"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 4,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "4"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 5,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "5"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 6,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "6"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 7,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "7"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 8,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "8"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 9,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "9"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 10,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "10"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 11,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "11"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 12,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "12"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 13,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "13"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 14,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "14"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 15,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "15"
+                  }
+                }
+              ]
+            },
+            {
+              "function": "minecraft:set_count",
+              "count": 16,
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "wotagei:cd_stack",
+                  "properties": {
+                    "layers": "16"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

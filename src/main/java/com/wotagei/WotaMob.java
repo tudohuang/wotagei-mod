@@ -1,0 +1,1197 @@
+package com.wotagei;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+
+/**
+ * ヲタ（wota 怪）: 拿著螢光棒的怪物。
+ * - 附近有玩家在打ヲタ芸 → 走過去，跟玩家「同一招、同一拍」一起打（越多隻越壯觀）
+ * - 晚上沒事也會自己打一段
+ * - 平常不主動攻擊，被打會還手
+ */
+public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
+	private static final EntityDataAccessor<Integer> DATA_MOVE = SynchedEntityData.defineId(WotaMob.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Long> DATA_START = SynchedEntityData.defineId(WotaMob.class, EntityDataSerializers.LONG);
+	/** 跟著帶頭玩家的手動對拍 BPM（0 = 原速） */
+	private static final EntityDataAccessor<Float> DATA_BPM = SynchedEntityData.defineId(WotaMob.class, EntityDataSerializers.FLOAT);
+	/** 厄介的種類: 0 = 普通，1 = 背伸び（高個子擋視線），2 = 銀テ強奪，3 = 私語 */
+	private static final EntityDataAccessor<Integer> DATA_KIND = SynchedEntityData.defineId(WotaMob.class, EntityDataSerializers.INT);
+	public static final int NORMAL = 0, TALL = 1, SNATCHER = 2, TALKER = 3;
+	/** 一般客: 只會揮一支螢光棒（PENLIGHT），不會脫序，也不打ヲタ芸 */
+	public static final int CASUAL = 4;
+	private static final EntityDataAccessor<Boolean> DATA_SEATED = SynchedEntityData.defineId(WotaMob.class, EntityDataSerializers.BOOLEAN);
+	/** 自己的區（"f3" = 地板第 3 區、"s5" = 看台第 5 區）；null = 還沒進過任何區 */
+	private String zone;
+	private boolean equipped;
+
+	// ---- 進場・退場・場外（演出卓的節目單控制）
+	public static final int OUT_NONE = 0, OUT_QUEUED = 1, OUT_ENTERING = 2, OUT_LEAVING = 3, OUT_OUTSIDE = 4;
+	public int entry = OUT_NONE;
+	/** 整理番號；回到的「家」（開場時站的位置）；場外要去的位置；從什麼時候開始走（tick）、最晚走到的時間 */
+	public int ticket;
+	public BlockPos home, outsideSpot;
+	public long entryWait, entryDeadline;
+	int pathFails;
+	/** 場外拍背影照用哪個姿勢 */
+	public int photoPose = -1;
+	private long lastSnatch = -10000, lastChatter = -10000, reportedUntil = -1;
+	private int snatched;
+	/** 厄介脫序（打禁止動作）到哪個 tick；擋視線最後一次的 tick */
+	private long rogueUntil = -1, lastBlock = -10000;
+	/** 在看的東西（螢幕／舞台）；每隔一陣子重找 */
+	private net.minecraft.world.phys.Vec3 focus;
+	private net.minecraft.core.Direction focusFacing;
+	private long focusAt = -10000;
+
+	public WotaMob(EntityType<? extends net.minecraft.world.entity.PathfinderMob> type, Level level) {
+		super(type, level);
+		this.xpReward = 5;
+	}
+
+	public static AttributeSupplier.Builder createAttributes() {
+		return net.minecraft.world.entity.Mob.createMobAttributes()
+				.add(Attributes.MAX_HEALTH, 20)
+				.add(Attributes.MOVEMENT_SPEED, 0.26)
+				.add(Attributes.ATTACK_DAMAGE, 3)
+				.add(Attributes.FOLLOW_RANGE, 24);
+	}
+
+	@Override
+	protected void defineSynchedData() {
+		super.defineSynchedData();
+		entityData.define(DATA_MOVE, -1);
+		entityData.define(DATA_START, 0L);
+		entityData.define(DATA_BPM, 0f);
+		entityData.define(DATA_KIND, NORMAL);
+		entityData.define(DATA_SEATED, false);
+	}
+
+	@Override
+	protected float getStandingEyeHeight(net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions dim) {
+		return 1.74f;
+	}
+
+	// ---- 跳舞狀態（客戶端用來算姿勢）
+
+	public int danceMove() {
+		return entityData.get(DATA_MOVE);
+	}
+
+	/** 跳舞經過的時間（tick）；沒在跳 = -1 */
+	public float danceTime(float partialTick) {
+		int move = danceMove();
+		if (move < 0) return -1;
+		return Math.max(0, level().getGameTime() - entityData.get(DATA_START)) + partialTick;
+	}
+
+	public void startDance(int move, long startGameTime) {
+		entityData.set(DATA_MOVE, move);
+		entityData.set(DATA_START, startGameTime);
+	}
+
+	public float bpm() {
+		return entityData.get(DATA_BPM);
+	}
+
+	public void setBpm(float bpm) {
+		if (entityData.get(DATA_BPM) != bpm) entityData.set(DATA_BPM, bpm);
+	}
+
+	public void stopDance() {
+		setBpm(0f);
+		entityData.set(DATA_MOVE, -1);
+	}
+
+	public long danceStart() {
+		return entityData.get(DATA_START);
+	}
+
+	public boolean isDancing() {
+		return danceMove() >= 0;
+	}
+
+	// ---- AI
+
+	@Override
+	protected void registerGoals() {
+		goalSelector.addGoal(0, new FloatGoal(this));
+		goalSelector.addGoal(0, new EntryGoal(this));
+		goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1, false));
+		goalSelector.addGoal(2, new SnatchGoal(this));
+		goalSelector.addGoal(2, new ShowGoal(this));
+		goalSelector.addGoal(3, new PartyGoal(this));
+		goalSelector.addGoal(3, new BlockViewGoal(this));
+		goalSelector.addGoal(2, new DanceGoal(this));
+		goalSelector.addGoal(3, new SpeakerGoal(this));
+		goalSelector.addGoal(4, new BarrierGoal(this));
+		goalSelector.addGoal(1, new ReturnToZoneGoal(this));
+		goalSelector.addGoal(5, new ZoneStrollGoal(this));
+		goalSelector.addGoal(6, new WatchFocusGoal(this));
+		goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8f, 0.02f));
+		goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+		targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers(WotaMob.class));
+	}
+
+	@Override
+	public void aiStep() {
+		super.aiStep();
+		if (level().isClientSide) return;
+		if (isDancing() && getTarget() != null && !com.wotagei.fan.BattleManager.inBattle(this)) stopDance();
+		// 結構裡放的ヲタ沒有經過 finalizeSpawn: 第一次 tick 補拿螢光棒
+		if (!equipped) { equipped = true; if (getMainHandItem().isEmpty()) equipGlow(getRandom(), level().getGameTime()); }
+		if (tickCount % 20 == 0 && zone == null && getTarget() == null) zone = currentZone();
+		// 看台上沒在跳、沒在走 → 坐著
+		boolean seat = zone != null && zone.startsWith("s") && !isDancing() && getNavigation().isDone()
+				&& level().getBlockState(blockPosition()).getBlock() instanceof com.wotagei.fan.ArenaSeatBlock;
+		if (seat != entityData.get(DATA_SEATED)) entityData.set(DATA_SEATED, seat);
+		if (seat && tickCount % 10 == 0) {
+			var face = level().getBlockState(blockPosition()).getValue(com.wotagei.fan.ArenaSeatBlock.FACING);
+			setYRot(face.toYRot()); yBodyRot = face.toYRot();
+			setPos(blockPosition().getX() + 0.5, getY(), blockPosition().getZ() + 0.5);
+		}
+		// 脫序結束: 收起 UO／孔雀，回到平常的招式
+		if (rogueUntil > 0 && !rogue()) {
+			rogueUntil = -1;
+			var held = getMainHandItem();
+			if (held.is(WotageiMod.UO) || held.is(WotageiMod.KUJAKU)) equipGlow(getRandom(), level().getGameTime());
+			if (danceMove() == WotaMoves.UO_GURUGURU || danceMove() == WotaMoves.KUJAKU_RAISE) stopDance();
+		}
+		// 私語勢: 演出中一直講話
+		if (kind() == TALKER && (isDancing() || com.wotagei.fan.ShowManager.liveNear(this) != null) && getRandom().nextInt(90) == 0) {
+			lastChatter = level().getGameTime();
+			com.wotagei.fan.FanNetwork.shout(this, "chatter.wotagei." + getRandom().nextInt(6));
+		}
+		// 打ち上げ中: 在桌邊講感想
+		var party = com.wotagei.fan.FanEvents.partyNear(this);
+		if (party != null && distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(party.pos)) < 4 * 4) com.wotagei.fan.FanEvents.wotaPartyTalk(this, party);
+	}
+
+	// ---- 厄介
+
+	public int kind() {
+		return entityData.get(DATA_KIND);
+	}
+
+	/** 厄介（背伸び・銀テ泥棒・私語）；一般客和普通的ヲタ不是 */
+	public boolean yakkai() {
+		int k = kind();
+		return k >= TALL && k <= TALKER;
+	}
+
+	public boolean seated() {
+		return entityData.get(DATA_SEATED);
+	}
+
+	// ---- 區塊: 只在自己的區（地板區 or 看台區）活動
+
+	/** 這格（腳的位置）屬於哪一區；走道、場外 = null */
+	public static String zoneAt(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos feet) {
+		for (var p : new net.minecraft.core.BlockPos[]{feet, feet.below()}) {
+			var s = level.getBlockState(p);
+			if (s.getBlock() instanceof com.wotagei.fan.ArenaSeatBlock) { int z = s.getValue(com.wotagei.fan.ZoneFloorBlock.ZONE); return z == 0 ? null : "s" + z; }
+			if (s.getBlock() instanceof com.wotagei.fan.ZoneFloorBlock) { int z = s.getValue(com.wotagei.fan.ZoneFloorBlock.ZONE); return z == 0 ? null : "f" + z; }
+			if (!s.isAir()) return null;
+		}
+		return null;
+	}
+
+	public String currentZone() {
+		return zoneAt(level(), blockPosition());
+	}
+
+	public String zone() {
+		return zone;
+	}
+
+	/** 這個位置可以去（沒有區 or 同一區） */
+	public boolean zoneOk(net.minecraft.core.BlockPos feet) {
+		return zone == null || zone.equals(zoneAt(level(), feet));
+	}
+
+	public boolean inZone() {
+		return zone == null || zone.equals(currentZone());
+	}
+
+	/** 自己區裡最接近 target 的位置（找不到 = null） */
+	net.minecraft.core.BlockPos zoneSpotNear(net.minecraft.world.phys.Vec3 target, int radius) {
+		var c = blockPosition();
+		net.minecraft.core.BlockPos best = null;
+		double bestD = Double.MAX_VALUE;
+		for (var p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-radius, -4, -radius), c.offset(radius, 4, radius))) {
+			if (!zone.equals(zoneAt(level(), p))) continue;
+			if (!level().getBlockState(p.above()).isAir()) continue;
+			var st = level().getBlockState(p);
+			if (!st.isAir() && !(st.getBlock() instanceof com.wotagei.fan.ArenaSeatBlock)) continue;
+			if (!level().getEntitiesOfClass(WotaMob.class, new net.minecraft.world.phys.AABB(p), m -> m != this).isEmpty()) continue;
+			double d = target == null ? p.distSqr(c) : net.minecraft.world.phys.Vec3.atBottomCenterOf(p).distanceToSqr(target);
+			if (d < bestD) { bestD = d; best = p.immutable(); }
+		}
+		return best;
+	}
+
+	public void setKind(int k) {
+		entityData.set(DATA_KIND, k);
+		refreshDimensions();
+	}
+
+	@Override
+	public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+		super.onSyncedDataUpdated(key);
+		if (DATA_KIND.equals(key)) refreshDimensions();
+	}
+
+	@Override
+	public net.minecraft.world.entity.EntityDimensions getDimensions(net.minecraft.world.entity.Pose pose) {
+		var d = super.getDimensions(pose);
+		return kind() == TALL ? d.scale(1.2f) : d;
+	}
+
+	/** スタッフ看到的違規（沒有 = null） */
+	public String yakkaiViolation() {
+		long now = level().getGameTime();
+		boolean live = com.wotagei.fan.ShowManager.liveNear(this) != null;
+		boolean reported = now < reportedUntil;
+		if (yakkai() && danceMove() == WotaMoves.UO_GURUGURU) return "guruguru";
+		if (yakkai() && danceMove() == WotaMoves.KUJAKU_RAISE) return "kujaku";
+		return switch (kind()) {
+			case TALL -> live || reported || now - lastBlock < 100 ? "tall" : null;
+			case SNATCHER -> now - lastSnatch < 200 || reported ? "snatch" : null;
+			case TALKER -> (live && now - lastChatter < 200) || reported ? "chatter" : null;
+			default -> null;
+		};
+	}
+
+	/** 被スタッフ沒收: 搶來的銀テ吐出來 */
+	public void dropSnatched() {
+		for (int i = 0; i < snatched; i++) spawnAtLocation(new ItemStack(com.wotagei.live.LiveContent.SILVER_TAPE_ITEM));
+		snatched = 0;
+	}
+
+	@Override
+	public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("YakkaiKind", kind());
+		tag.putInt("Snatched", snatched);
+		if (zone != null) tag.putString("Zone", zone);
+		tag.putBoolean("Equipped", equipped);
+	}
+
+	@Override
+	public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		setKind(tag.getInt("YakkaiKind"));
+		snatched = tag.getInt("Snatched");
+		zone = tag.contains("Zone") ? tag.getString("Zone") : null;
+		equipped = tag.getBoolean("Equipped");
+	}
+
+	public boolean rogue() {
+		return level().getGameTime() < rogueUntil;
+	}
+
+	/** 厄介脫序: 拿出 UO 打グルグル，或舉起孔雀；スタッフ看到會來處理 */
+	void goRogue(long start) {
+		boolean uo = getRandom().nextBoolean();
+		rogueUntil = level().getGameTime() + 160 + getRandom().nextInt(200);
+		setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(uo ? WotageiMod.UO : WotageiMod.KUJAKU));
+		startDance(uo ? WotaMoves.UO_GURUGURU : WotaMoves.KUJAKU_RAISE, start);
+	}
+
+	void face(net.minecraft.world.phys.Vec3 at) {
+		float yaw = (float) (Math.atan2(at.z - getZ(), at.x - getX()) * 180 / Math.PI) - 90f;
+		setYRot(yaw);
+		yBodyRot = yaw;
+		yHeadRot = yaw;
+		getLookControl().setLookAt(at.x, at.y, at.z, 30f, 30f);
+	}
+
+	/** 附近有亮著的舞台燈 */
+	boolean stageLit() {
+		var c = blockPosition();
+		for (var p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-16, -2, -16), c.offset(16, 6, 16))) {
+			if ((p.getX() + p.getZ()) % 2 != 0) continue;
+			var s = level().getBlockState(p);
+			if (s.is(com.wotagei.live.LiveContent.STAGE_LIGHT) && s.getValue(com.wotagei.live.StageLightBlock.POWERED)) return true;
+		}
+		return false;
+	}
+
+	/**
+	 * 在看的東西: 最近的 LED 螢幕（要站在畫面那一側），沒有就看舞台。結果留 5 秒。
+	 * 螢幕通常是一整面牆，所以隔格掃就找得到。
+	 */
+	net.minecraft.world.phys.Vec3 focus() {
+		long now = level().getGameTime();
+		if (now - focusAt < 100 + (getId() % 20)) return focus;
+		focusAt = now;
+		focus = null;
+		focusFacing = null;
+		var c = blockPosition();
+		double best = Double.MAX_VALUE;
+		for (var p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-24, -3, -24), c.offset(24, 16, 24))) {
+			if (((p.getX() ^ p.getZ()) & 1) != 0 || (p.getY() & 1) != 0) continue;
+			var s = level().getBlockState(p);
+			if (!s.is(com.wotagei.live.LiveContent.LED_PANEL)) continue;
+			var f = s.getValue(com.wotagei.live.LedPanelBlock.FACING);
+			var n = f.getNormal();
+			double ahead = (getX() - p.getX() - 0.5) * n.getX() + (getZ() - p.getZ() - 0.5) * n.getZ();
+			if (ahead < 1) continue;
+			double d = p.distSqr(c);
+			if (d < best) { best = d; focus = net.minecraft.world.phys.Vec3.atCenterOf(p); focusFacing = f; }
+		}
+		if (focus != null) return focus;
+		for (var p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-16, -3, -16), c.offset(16, 3, 16))) {
+			if (((p.getX() ^ p.getZ()) & 1) != 0) continue;
+			if (!level().getBlockState(p).is(com.wotagei.live.LiveContent.STAGE_FLOOR) || !level().getBlockState(p.above()).isAir()) continue;
+			double d = p.distSqr(c);
+			if (d > 2 * 2 && d < best) { best = d; focus = net.minecraft.world.phys.Vec3.atCenterOf(p.above()).add(0, 1, 0); }
+		}
+		return focus;
+	}
+
+	/**
+	 * 進場: 在場外的集合場所排隊，叫到自己的號碼才走回自己的位置。
+	 * 退場: 走到場外的集合場所。場外: 面向會場，終演後拍背影照；過一陣子再慢慢走回去。
+	 * 走太久（卡住）就直接傳送到目的地。
+	 */
+	static class EntryGoal extends Goal {
+		private final WotaMob mob;
+
+		EntryGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+		}
+
+		@Override
+		public boolean canUse() {
+			return mob.entry != OUT_NONE;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void stop() {
+			mob.getNavigation().stop();
+			if (mob.danceMove() == WotaMoves.BACK_POSE || mob.danceMove() == WotaMoves.TOWEL_BACK) mob.stopDance();
+		}
+
+		private void walk(BlockPos to, int arrive) {
+			long now = mob.level().getGameTime();
+			if (mob.blockPosition().distSqr(to) <= 2.5) {
+				mob.getNavigation().stop();
+				mob.entry = arrive;
+				return;
+			}
+			if (now > mob.entryDeadline) {
+				mob.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+				mob.getNavigation().stop();
+				mob.entry = arrive;
+				return;
+			}
+			// 尋路很貴: 錯開、每 40 tick 才重算一次（走完一段也要等到排到自己）。
+			// 遠的目的地先走到 20 格內的中繼點；連續找不到路 3 次就直接過去
+			if ((now + mob.getId()) % 40 != 0) return;
+			var nav = mob.getNavigation();
+			if (!nav.isDone() && nav.getPath() != null && !nav.getPath().isDone()) return;
+			net.minecraft.world.phys.Vec3 here = mob.position(), goal = net.minecraft.world.phys.Vec3.atBottomCenterOf(to);
+			net.minecraft.world.phys.Vec3 d = goal.subtract(here);
+			net.minecraft.world.phys.Vec3 step = d.length() > 20 ? here.add(d.normalize().scale(20)) : goal;
+			var path = nav.createPath(BlockPos.containing(step), 1);
+			if (path == null || (path.getNodeCount() <= 1 && d.length() > 3)) {
+				if (++mob.pathFails >= 3) mob.entryDeadline = 0;
+				return;
+			}
+			mob.pathFails = 0;
+			nav.moveTo(path, 1.0);
+		}
+
+		@Override
+		public void tick() {
+			var level = mob.level();
+			long now = level.getGameTime();
+			var show = com.wotagei.fan.ShowManager.show(level);
+			switch (mob.entry) {
+				case OUT_QUEUED -> {
+					mob.getNavigation().stop();
+					if (show != null) mob.getLookControl().setLookAt(show.pos.getX() + 0.5, mob.getEyeY(), show.pos.getZ() + 0.5);
+					boolean called = show != null && show.called >= mob.ticket;
+					boolean over = show == null || show.auto == 0 || (show.phase != com.wotagei.fan.ShowManager.IDLE && show.phase != com.wotagei.fan.ShowManager.KAGE);
+					if (called || over) {
+						mob.entry = OUT_ENTERING;
+						mob.entryDeadline = now + 500 + mob.getRandom().nextInt(100);
+					}
+				}
+				case OUT_ENTERING -> {
+					if (mob.home == null) { mob.entry = OUT_NONE; return; }
+					walk(mob.home, OUT_NONE);
+				}
+				case OUT_LEAVING -> {
+					if (now < mob.entryWait) {
+						mob.getNavigation().stop();
+						return;
+					}
+					if (mob.outsideSpot == null) { mob.entry = OUT_NONE; return; }
+					if (mob.entryDeadline < mob.entryWait) mob.entryDeadline = now + 600;
+					walk(mob.outsideSpot, OUT_OUTSIDE);
+				}
+				case OUT_OUTSIDE -> {
+					mob.getNavigation().stop();
+					if (show != null) {
+						// 面向會場（背對相機）
+						float yaw = (float) (Math.atan2(show.pos.getZ() + 0.5 - mob.getZ(), show.pos.getX() + 0.5 - mob.getX()) * 180 / Math.PI) - 90f;
+						mob.setYRot(yaw);
+						mob.yBodyRot = yaw;
+						mob.yHeadRot = yaw;
+					}
+					boolean photo = show != null && now < show.photoUntil;
+					if (photo && mob.photoPose >= 0) {
+						if (mob.danceMove() != mob.photoPose) mob.startDance(mob.photoPose, now);
+					} else if (mob.danceMove() == WotaMoves.BACK_POSE || mob.danceMove() == WotaMoves.TOWEL_BACK) mob.stopDance();
+					if (show == null || (show.auto == 0 && now > show.returnAt)) {
+						mob.entry = OUT_ENTERING;
+						mob.entryDeadline = now + 600 + mob.getRandom().nextInt(400);
+					}
+				}
+				default -> {}
+			}
+		}
+	}
+
+	/** 跑出自己的區（被推、追東西）→ 走回區裡最近的空位；找不到就放棄這個區 */
+	static class ReturnToZoneGoal extends Goal {
+		private final WotaMob mob;
+		private net.minecraft.core.BlockPos spot;
+		private int ticks, fails;
+
+		ReturnToZoneGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.MOVE));
+		}
+
+		@Override
+		public boolean canUse() {
+			if (mob.tickCount % 20 != 0 || mob.inZone() || mob.getTarget() != null || com.wotagei.fan.BattleManager.inBattle(mob)) return false;
+			// 走在走道上（null）且還在移動中: 可能正在回去的路上，先不管
+			if (mob.currentZone() == null && !mob.getNavigation().isDone()) return false;
+			spot = mob.zoneSpotNear(null, 20);
+			if (spot == null && ++fails > 3) { mob.zone = null; fails = 0; }
+			return spot != null;
+		}
+
+		@Override
+		public void start() {
+			fails = 0;
+			ticks = 200;
+			mob.stopDance();
+			mob.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.1);
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return ticks > 0 && !mob.inZone() && mob.getTarget() == null;
+		}
+
+		@Override
+		public void tick() {
+			if (--ticks % 40 == 0 && mob.getNavigation().isDone()) mob.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.1);
+		}
+	}
+
+	/** 隨便走走，但不出自己的區；看台上的人很少起來走 */
+	static class ZoneStrollGoal extends WaterAvoidingRandomStrollGoal {
+		private final WotaMob mob;
+
+		ZoneStrollGoal(WotaMob mob) {
+			super(mob, 0.8);
+			this.mob = mob;
+		}
+
+		@Override
+		public boolean canUse() {
+			if (mob.zone != null && mob.zone.startsWith("s") && mob.getRandom().nextInt(8) != 0) return false;
+			return super.canUse();
+		}
+
+		@Override
+		protected net.minecraft.world.phys.Vec3 getPosition() {
+			for (int i = 0; i < 10; i++) {
+				var v = super.getPosition();
+				if (v != null && mob.zoneOk(net.minecraft.core.BlockPos.containing(v))) return v;
+			}
+			return null;
+		}
+	}
+
+	/** 平常: 看螢幕或舞台（不會一直盯著玩家） */
+	static class WatchFocusGoal extends Goal {
+		private final WotaMob mob;
+		private int ticks;
+
+		WatchFocusGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.LOOK));
+		}
+
+		@Override
+		public boolean canUse() {
+			return mob.getRandom().nextInt(20) == 0 && mob.focus() != null;
+		}
+
+		@Override
+		public void start() {
+			ticks = 60 + mob.getRandom().nextInt(160);
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return ticks > 0 && mob.focus() != null;
+		}
+
+		@Override
+		public void tick() {
+			ticks--;
+			var f = mob.focus();
+			mob.getLookControl().setLookAt(f.x, f.y, f.z, 10f, 30f);
+		}
+	}
+
+	/** 背伸び厄介: 走到玩家和舞台／螢幕中間站著擋 */
+	static class BlockViewGoal extends Goal {
+		private final WotaMob mob;
+		private Player victim;
+		private int ticks;
+
+		BlockViewGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+		}
+
+		@Override
+		public boolean canUse() {
+			if (mob.kind() != TALL || mob.getTarget() != null || mob.getRandom().nextInt(300) != 0 || mob.focus() == null) return false;
+			victim = mob.level().getNearestPlayer(mob, 14);
+			return victim != null && !victim.isSpectator();
+		}
+
+		@Override
+		public void start() {
+			ticks = 200 + mob.getRandom().nextInt(300);
+			mob.stopDance();
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return ticks > 0 && victim != null && victim.isAlive() && mob.getTarget() == null && mob.distanceToSqr(victim) < 20 * 20;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			ticks--;
+			var f = mob.focus();
+			if (f == null) { ticks = 0; return; }
+			var dir = f.subtract(victim.position()).multiply(1, 0, 1);
+			if (dir.lengthSqr() < 1e-4) return;
+			var spot = victim.position().add(dir.normalize().scale(1.4));
+			if (mob.position().distanceToSqr(spot) > 0.8 * 0.8) {
+				if (mob.tickCount % 10 == 0) mob.getNavigation().moveTo(spot.x, spot.y, spot.z, 1.2);
+			} else {
+				mob.getNavigation().stop();
+				mob.lastBlock = mob.level().getGameTime();
+				mob.face(f);
+			}
+		}
+	}
+
+	/** 銀テ強奪: 看到地上的銀テ就衝過去搶 */
+	static class SnatchGoal extends Goal {
+		private final WotaMob mob;
+		private net.minecraft.world.entity.item.ItemEntity target;
+
+		SnatchGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+		}
+
+		@Override
+		public boolean canUse() {
+			if (mob.kind() != SNATCHER || mob.getTarget() != null || mob.tickCount % 10 != 0) return false;
+			var list = mob.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, mob.getBoundingBox().inflate(10, 4, 10),
+					e -> e.getItem().is(com.wotagei.live.LiveContent.SILVER_TAPE_ITEM));
+			target = list.isEmpty() ? null : list.get(0);
+			return target != null;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return target != null && target.isAlive() && mob.getTarget() == null;
+		}
+
+		@Override
+		public void tick() {
+			mob.getNavigation().moveTo(target, 1.3);
+			if (mob.distanceToSqr(target) < 1.8 * 1.8) {
+				mob.snatched += target.getItem().getCount();
+				target.discard();
+				mob.lastSnatch = mob.level().getGameTime();
+				mob.playSound(SoundEvents.ITEM_PICKUP, 1f, 1f);
+				com.wotagei.fan.FanNetwork.shout(mob, "chatter.wotagei.snatch");
+				target = null;
+			}
+		}
+	}
+
+	/** 打ち上げ: 走到桌邊 */
+	static class PartyGoal extends Goal {
+		private final WotaMob mob;
+
+		PartyGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.MOVE));
+		}
+
+		@Override
+		public boolean canUse() {
+			var p = com.wotagei.fan.FanEvents.partyNear(mob);
+			return mob.getTarget() == null && p != null && mob.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(p.pos)) > 3 * 3;
+		}
+
+		@Override
+		public void start() {
+			var p = com.wotagei.fan.FanEvents.partyNear(mob);
+			if (p != null) mob.getNavigation().moveTo(p.pos.getX() + 0.5, p.pos.getY(), p.pos.getZ() + 0.5, 1.0);
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return canUse() && !mob.getNavigation().isDone();
+		}
+	}
+
+	@Override
+	public boolean hurt(DamageSource source, float amount) {
+		if (!level().isClientSide) stopDance();
+		return super.hurt(source, amount);
+	}
+
+	/** 卓開演後: 面向舞台（卓的位置），全場同一招同一拍；アンコール待ち時站著喊 */
+	static class ShowGoal extends Goal {
+		private final WotaMob mob;
+
+		ShowGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+		}
+
+		@Override
+		public boolean canUse() {
+			return mob.getTarget() == null && !com.wotagei.fan.BattleManager.inBattle(mob) && com.wotagei.fan.ShowManager.liveNear(mob) != null;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return canUse();
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void stop() {
+			mob.stopDance();
+		}
+
+		@Override
+		public void tick() {
+			var show = com.wotagei.fan.ShowManager.liveNear(mob);
+			if (show == null) return;
+			mob.getNavigation().stop();
+			// 看舞台／螢幕（站在演出卓後面的人也是看前面，不是看演出卓）
+			var f = mob.focus();
+			if (f != null) mob.face(f);
+			else {
+				float yaw = (float) (Math.atan2(show.pos.getZ() + 0.5 - mob.getZ(), show.pos.getX() + 0.5 - mob.getX()) * 180 / Math.PI) - 90f;
+				mob.setYRot(yaw);
+				mob.yBodyRot = yaw;
+				mob.yHeadRot = yaw;
+			}
+			if (show.phase == com.wotagei.fan.ShowManager.ENCORE_CALL) {
+				if (mob.isDancing()) mob.stopDance();
+			} else if (mob.rogue()) {
+				// 厄介脫序中: 不跟全場，打自己的禁止動作
+			} else if (mob.yakkai() && mob.getRandom().nextInt(900) == 0) {
+				mob.goRogue(show.start);
+			} else if (show.move < 0) {
+				// MC 中: 停下來聽
+				if (mob.isDancing()) mob.stopDance();
+			} else {
+				int move = mob.kind() == CASUAL ? WotaMoves.PENLIGHT : show.move;
+				if (mob.danceMove() != move || mob.entityData.get(DATA_START) != show.start) mob.startDance(move, show.start);
+			}
+		}
+	}
+
+	/** 跟著附近的玩家跳；沒人在跳時，晚上偶爾自己跳 */
+	static class DanceGoal extends Goal {
+		private final WotaMob mob;
+		private Player leader;
+		private WotaMob buddy;
+		private int soloTicks;
+		private net.minecraft.world.phys.Vec3 spot;
+
+		DanceGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+		}
+
+		@Override
+		public boolean canUse() {
+			if (mob.getTarget() != null || com.wotagei.fan.ShowManager.liveNear(mob) != null || com.wotagei.fan.BattleManager.inBattle(mob)) return false;
+			leader = findLeader();
+			if (leader != null) return true;
+			// 自己打: 在螢幕／舞台前面比較容易開始；旁邊有人在打就會跟上（越聚越多）
+			if (mob.tickCount % 10 != 0) return false;
+			buddy = dancingBuddy();
+			if (buddy != null) return mob.getRandom().nextInt(4) == 0;
+			if (mob.focus() != null) return mob.getRandom().nextInt(mob.stageLit() ? 8 : 25) == 0;
+			return mob.level().isNight() && mob.getRandom().nextInt(50) == 0;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			if (mob.getTarget() != null) return false;
+			if (leader != null) return leader.isAlive() && WotaDance.of(leader) != null && mob.distanceToSqr(leader) < 24 * 24;
+			return soloTicks > 0;
+		}
+
+		@Override
+		public void start() {
+			if (leader == null) {
+				soloTicks = 300 + mob.getRandom().nextInt(500);
+				spot = null;
+				var f = mob.focus();
+				// 離螢幕／舞台太遠: 先走到前面（正前方 5～11 格的範圍隨便一個位置）
+				if (mob.zone != null) {
+					// 有自己的區: 往區裡最靠近螢幕／舞台的空位走（不出區）
+					var p = f == null || mob.zone.startsWith("s") ? null : mob.zoneSpotNear(f, 10);
+					if (p != null && p.distSqr(mob.blockPosition()) > 4) {
+						spot = net.minecraft.world.phys.Vec3.atBottomCenterOf(p);
+						mob.getNavigation().moveTo(spot.x, spot.y, spot.z, 1.0);
+					} else beginSolo();
+				} else if (f != null && mob.position().distanceToSqr(f) > 13 * 13 && mob.focusFacing != null) {
+					var r = mob.getRandom();
+					var n = mob.focusFacing.getNormal();
+					double d = 5 + r.nextDouble() * 6, side = (r.nextDouble() - 0.5) * 12;
+					spot = new net.minecraft.world.phys.Vec3(f.x + n.getX() * d + n.getZ() * side, mob.getY(), f.z + n.getZ() * d + n.getX() * side);
+					mob.getNavigation().moveTo(spot.x, spot.y, spot.z, 1.0);
+				} else beginSolo();
+			}
+		}
+
+		@Override
+		public void stop() {
+			mob.stopDance();
+			mob.getNavigation().stop();
+			leader = null;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			if (leader == null) {
+				soloTicks--;
+				if (spot != null) {
+					// 還在走過去
+					if (mob.getNavigation().isDone() || mob.position().distanceToSqr(spot) < 2.5 * 2.5) { spot = null; mob.getNavigation().stop(); beginSolo(); }
+					return;
+				}
+				mob.getNavigation().stop();
+				// 每 2 秒看一下旁邊: 有人在打不同拍 → 對齊（id 小的帶頭，全場慢慢變成同一招同一拍）
+				if (mob.tickCount % 40 == 0 && !mob.rogue()) {
+					WotaMob b = dancingBuddy();
+					int move = b == null ? -1 : mob.kind() == CASUAL ? WotaMoves.PENLIGHT : b.danceMove();
+					if (b != null && b.getId() < mob.getId() && (move != mob.danceMove() || b.entityData.get(DATA_START) != mob.entityData.get(DATA_START)))
+						mob.startDance(move, b.entityData.get(DATA_START));
+				}
+				if (!mob.isDancing()) beginSolo();
+				var f = mob.focus();
+				if (f != null) mob.face(f);
+				return;
+			}
+			// 也許有更近、正在跳的玩家
+			if (mob.tickCount % 20 == 0) {
+				Player p = findLeader();
+				if (p != null) leader = p;
+			}
+			WotaDance.State s = WotaDance.of(leader);
+			if (s == null) return;
+			double dist = mob.distanceToSqr(leader);
+			if (dist > 5 * 5 && mob.zone != null) {
+				// 有自己的區: 不追過去，在原地跟著打
+				mob.getNavigation().stop();
+				int move = mob.kind() == CASUAL ? WotaMoves.PENLIGHT : s.move();
+				if (mob.danceMove() != move || mob.entityData.get(DATA_START) != s.start()) mob.startDance(move, s.start());
+				var f = mob.focus();
+				if (f != null) mob.face(f);
+			} else if (dist > 5 * 5) {
+				// 太遠: 先走過去
+				mob.stopDance();
+				mob.getNavigation().moveTo(leader, 1.0);
+				mob.getLookControl().setLookAt(leader, 30f, 30f);
+			} else {
+				mob.getNavigation().stop();
+				// 跟玩家同招、同拍；面向玩家（像在台下對著台上打）
+				int move = mob.kind() == CASUAL ? WotaMoves.PENLIGHT : s.move();
+				if (mob.danceMove() != move || mob.entityData.get(DATA_START) != s.start()) mob.startDance(move, s.start());
+				mob.setBpm(com.wotagei.fan.FanNetwork.tempo(leader));
+				float yaw = (float) (Math.atan2(leader.getZ() - mob.getZ(), leader.getX() - mob.getX()) * 180 / Math.PI) - 90f;
+				mob.setYRot(yaw);
+				mob.yBodyRot = yaw;
+				mob.yHeadRot = yaw;
+			}
+		}
+
+		private void beginSolo() {
+			WotaMob b = buddy != null && buddy.isAlive() && buddy.isDancing() && !buddy.rogue() ? buddy : dancingBuddy();
+			long now = mob.level().getGameTime();
+			if (mob.yakkai() && mob.getRandom().nextInt(3) == 0) mob.goRogue(now);
+			else if (mob.kind() == CASUAL) mob.startDance(WotaMoves.PENLIGHT, b != null ? b.entityData.get(DATA_START) : now);
+			else if (b != null) { mob.startDance(b.danceMove(), b.entityData.get(DATA_START)); mob.setBpm(b.bpm()); }
+			else mob.startDance(WotaMoves.randomMobMove(mob.getRandom()), now);
+		}
+
+		/** 8 格內正在跳（而且不是在脫序）的ヲタ */
+		private WotaMob dancingBuddy() {
+			for (WotaMob m : mob.level().getEntitiesOfClass(WotaMob.class, mob.getBoundingBox().inflate(8), m -> m != mob && m.isDancing() && !m.rogue()))
+				return m;
+			return null;
+		}
+
+		private Player findLeader() {
+			Player best = null;
+			double bestD = 16 * 16;
+			for (Player p : mob.level().players()) {
+				if (p.isSpectator() || WotaDance.of(p) == null) continue;
+				// 有自己的區: 只跟同一區附近（12 格內）的人
+				if (mob.zone != null && mob.distanceToSqr(p) > 12 * 12) continue;
+				double d = mob.distanceToSqr(p);
+				if (d < bestD) {
+					bestD = d;
+					best = p;
+				}
+			}
+			return best;
+		}
+	}
+
+	/** WajuMod 的藍牙音響在放歌 → 走到音響附近，大家同一招、從這首歌開始的那一拍一起打 */
+	static class SpeakerGoal extends Goal {
+		private final WotaMob mob;
+		private WajuCompat.Speaker speaker;
+		private net.minecraft.core.BlockPos spot;
+
+		SpeakerGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+		}
+
+		@Override
+		public boolean canUse() {
+			if (mob.getTarget() != null || !WajuCompat.LOADED || mob.tickCount % 20 != 0) return false;
+			speaker = WajuCompat.findPlayingSpeaker(mob.level(), mob.blockPosition(), 16);
+			return speaker != null;
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return mob.getTarget() == null && speaker != null;
+		}
+
+		@Override
+		public void start() {
+			// 在音響周圍 3～6 格找一個位置（每隻不一樣，圍成一圈）
+			var r = mob.getRandom();
+			double a = r.nextDouble() * Math.PI * 2, d = 3 + r.nextDouble() * 3;
+			spot = speaker.pos().offset((int) Math.round(Math.cos(a) * d), 0, (int) Math.round(Math.sin(a) * d));
+			mob.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.0);
+		}
+
+		@Override
+		public void stop() {
+			mob.stopDance();
+			mob.getNavigation().stop();
+			speaker = null;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			if (mob.tickCount % 20 == 0) {
+				speaker = WajuCompat.findPlayingSpeaker(mob.level(), mob.blockPosition(), 20);
+				if (speaker == null) return;
+			}
+			double dist = mob.distanceToSqr(speaker.pos().getX() + 0.5, speaker.pos().getY(), speaker.pos().getZ() + 0.5);
+			if (dist > 7 * 7) {
+				mob.stopDance();
+				if (mob.getNavigation().isDone()) mob.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.0);
+				return;
+			}
+			mob.getNavigation().stop();
+			int move = speaker.move();
+			if (mob.danceMove() != move || mob.entityData.get(DATA_START) != speaker.start()) mob.startDance(move, speaker.start());
+			float yaw = (float) (Math.atan2(speaker.pos().getZ() + 0.5 - mob.getZ(), speaker.pos().getX() + 0.5 - mob.getX()) * 180 / Math.PI) - 90f;
+			mob.setYRot(yaw);
+			mob.yBodyRot = yaw;
+			mob.yHeadRot = yaw;
+		}
+	}
+
+	/** 沒人在跳時，偶爾走到柵前趴著（搶最前排） */
+	static class BarrierGoal extends Goal {
+		private final WotaMob mob;
+		private net.minecraft.core.BlockPos spot;
+		private net.minecraft.core.Direction stage;
+		private int ticks;
+
+		BarrierGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+		}
+
+		@Override
+		public boolean canUse() {
+			if (mob.getTarget() != null || mob.getRandom().nextInt(200) != 0) return false;
+			net.minecraft.core.BlockPos c = mob.blockPosition();
+			net.minecraft.core.BlockPos best = null;
+			double bestD = Double.MAX_VALUE;
+			for (net.minecraft.core.BlockPos p : net.minecraft.core.BlockPos.betweenClosed(c.offset(-12, -3, -12), c.offset(12, 3, 12))) {
+				var st = mob.level().getBlockState(p);
+				if (!st.is(com.wotagei.live.LiveContent.CROWD_BARRIER)) continue;
+				var dir = st.getValue(com.wotagei.live.CrowdBarrierBlock.FACING);
+				net.minecraft.core.BlockPos front = p.relative(dir.getOpposite());
+				if (!mob.zoneOk(front)) continue;
+				if (!mob.level().getBlockState(front).isAir() || !mob.level().getEntitiesOfClass(WotaMob.class, new net.minecraft.world.phys.AABB(front)).isEmpty()) continue;
+				double d = front.distSqr(c);
+				if (d < bestD) { bestD = d; best = p.immutable(); stage = dir; }
+			}
+			if (best == null) return false;
+			spot = best.relative(stage.getOpposite());
+			return true;
+		}
+
+		@Override
+		public void start() {
+			ticks = 400 + mob.getRandom().nextInt(600);
+			mob.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.0);
+		}
+
+		@Override
+		public boolean canContinueToUse() {
+			return ticks > 0 && mob.getTarget() == null;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			ticks--;
+			double d = mob.distanceToSqr(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5);
+			if (d > 0.6 * 0.6) {
+				if (mob.getNavigation().isDone()) mob.getNavigation().moveTo(spot.getX() + 0.5, spot.getY(), spot.getZ() + 0.5, 1.0);
+				if (mob.danceMove() == WotaMoves.RAIL_LEAN) mob.stopDance();
+				return;
+			}
+			mob.getNavigation().stop();
+			float yaw = stage.toYRot();
+			mob.setYRot(yaw);
+			mob.yBodyRot = yaw;
+			mob.yHeadRot = yaw;
+			if (mob.danceMove() != WotaMoves.RAIL_LEAN) mob.startDance(WotaMoves.RAIL_LEAN, mob.level().getGameTime());
+		}
+
+		@Override
+		public void stop() {
+			if (mob.danceMove() == WotaMoves.RAIL_LEAN) mob.stopDance();
+		}
+	}
+
+	// ---- 缶バッジ交換: 拿著缶バッジ對 wota 怪右鍵 → 換一個不一樣的（每隻每分鐘一次）
+
+	private long lastTrade = -10000;
+
+	@Override
+	protected net.minecraft.world.InteractionResult mobInteract(Player player, InteractionHand hand) {
+		ItemStack held = player.getItemInHand(hand);
+		// 蹲下空手: 厄介 → 通報スタッフ；普通的ヲタ → 下バトル戰帖
+		if (held.isEmpty() && player.isShiftKeyDown() && hand == InteractionHand.MAIN_HAND) {
+			if (level().isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+			if (kind() == CASUAL) return net.minecraft.world.InteractionResult.PASS;
+			if (yakkai()) {
+				reportedUntil = level().getGameTime() + 600;
+				player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.wotagei.reported").withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+			} else if (player instanceof net.minecraft.server.level.ServerPlayer sp) {
+				com.wotagei.fan.BattleManager.challenge(sp, this);
+			}
+			return net.minecraft.world.InteractionResult.CONSUME;
+		}
+		boolean plushie = WajuCompat.isPlushie(held);
+		if (!held.is(com.wotagei.live.LiveContent.CAN_BADGE) && !plushie) return super.mobInteract(player, hand);
+		if (level().isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+		long now = level().getGameTime();
+		if (now - lastTrade < 1200) {
+			player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.wotagei.trade_wait").withStyle(net.minecraft.ChatFormatting.GRAY), true);
+			return net.minecraft.world.InteractionResult.CONSUME;
+		}
+		lastTrade = now;
+		int mine = plushie ? -1 : com.wotagei.live.CanBadgeItem.variant(held);
+		int theirs;
+		do theirs = com.wotagei.live.CanBadgeItem.roll(getRandom()); while (theirs == mine);
+		held.shrink(1);
+		ItemStack got = com.wotagei.live.CanBadgeItem.make(theirs);
+		if (!player.getInventory().add(got)) player.drop(got, false);
+		// 玩偶比較珍貴: 換兩個
+		if (plushie) {
+			ItemStack extra = com.wotagei.live.CanBadgeItem.make(com.wotagei.live.CanBadgeItem.roll(getRandom()));
+			if (!player.getInventory().add(extra)) player.drop(extra, false);
+		}
+		player.displayClientMessage(net.minecraft.network.chat.Component.translatable(plushie ? "message.wotagei.trade_plushie" : "message.wotagei.trade_done", got.getHoverName()).withStyle(net.minecraft.ChatFormatting.AQUA), false);
+		level().playSound(null, blockPosition(), SoundEvents.VILLAGER_YES, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, getVoicePitch());
+		return net.minecraft.world.InteractionResult.CONSUME;
+	}
+
+	// ---- 生成時拿螢光棒
+
+	@Override
+	public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType, SpawnGroupData data, net.minecraft.nbt.CompoundTag tag) {
+		SpawnGroupData result = super.finalizeSpawn(level, difficulty, spawnType, data, tag);
+		// 結構裡已經指定種類的不改；其他: 約 30% 一般客、10% 厄介
+		if (kind() == NORMAL) {
+			int roll = getRandom().nextInt(100);
+			if (roll < 30) setKind(CASUAL);
+			else if (roll < 40) setKind(1 + getRandom().nextInt(3));
+		}
+		equipGlow(getRandom(), level.getLevel().getGameTime());
+		equipped = true;
+		return result;
+	}
+
+	private void equipGlow(RandomSource random, long gameTime) {
+		ItemStack main, off;
+		int roll = random.nextInt(100);
+		List<GlowstickItem> sticks = new ArrayList<>(WotageiMod.GLOWSTICKS.values());
+		if (kind() == CASUAL) {
+			// 一般客: 一支螢光棒
+			main = new ItemStack(sticks.get(random.nextInt(sticks.size())));
+			off = ItemStack.EMPTY;
+		} else if (roll < 8) {
+			// 孔雀勢
+			main = new ItemStack(WotageiMod.KUJAKU);
+			WotageiMod.KUJAKU_MODE.set(main, random.nextInt(KujakuItem.MODES.length - 1));
+			off = new ItemStack(sticks.get(random.nextInt(sticks.size())));
+		} else if (roll < 30) {
+			// UO 勢: 兩手都是折好的 UO
+			main = litUo(gameTime);
+			off = litUo(gameTime);
+		} else {
+			// 推し色: 通常兩手同色
+			GlowstickItem a = sticks.get(random.nextInt(sticks.size()));
+			GlowstickItem b = random.nextInt(3) == 0 ? sticks.get(random.nextInt(sticks.size())) : a;
+			main = new ItemStack(a);
+			off = new ItemStack(b);
+		}
+		setItemInHand(InteractionHand.MAIN_HAND, main);
+		setItemInHand(InteractionHand.OFF_HAND, off);
+		setDropChance(EquipmentSlot.MAINHAND, 0.25f);
+		setDropChance(EquipmentSlot.OFFHAND, 0.25f);
+	}
+
+	private static ItemStack litUo(long gameTime) {
+		ItemStack s = new ItemStack(WotageiMod.UO);
+		WotageiMod.LIT_AT.set(s, gameTime);
+		return s;
+	}
+
+	@Override
+	protected void dropCustomDeathLoot(DamageSource source, int looting, boolean recentlyHit) {
+		super.dropCustomDeathLoot(source, looting, recentlyHit);
+		if (getRandom().nextInt(4) == 0) spawnAtLocation(new ItemStack(WotageiMod.UO, 1 + getRandom().nextInt(2)));
+	}
+
+	// ---- 聲音: 跳舞時會「ハイ！」（村民歡呼聲）
+
+	@Override
+	protected SoundEvent getAmbientSound() {
+		return isDancing() ? SoundEvents.VILLAGER_CELEBRATE : SoundEvents.VILLAGER_AMBIENT;
+	}
+
+	@Override
+	public int getAmbientSoundInterval() {
+		return isDancing() ? 40 : 160;
+	}
+
+	@Override
+	public float getVoicePitch() {
+		return 1.25f + (getRandom().nextFloat() - 0.5f) * 0.2f;
+	}
+
+	@Override
+	protected SoundEvent getHurtSound(DamageSource source) {
+		return SoundEvents.VILLAGER_HURT;
+	}
+
+	@Override
+	protected SoundEvent getDeathSound() {
+		return SoundEvents.VILLAGER_DEATH;
+	}
+}

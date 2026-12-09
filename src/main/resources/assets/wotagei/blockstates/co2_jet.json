@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "wotagei:block/co2_jet"
+    },
+    "powered=true": {
+      "model": "wotagei:block/co2_jet"
+    }
+  }
+}

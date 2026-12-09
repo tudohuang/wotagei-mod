@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "wotagei:item/oshi_towel",
+    "layer1": "wotagei:item/oshi_towel_overlay"
+  }
+}

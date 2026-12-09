@@ -1,0 +1,17 @@
+{
+  "category": "misc",
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SS",
+    "SS"
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:black_concrete"
+    }
+  },
+  "result": {
+    "item": "wotagei:hall_floor",
+    "count": 4
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "wotagei:block/truss_end",
+    "side": "wotagei:block/truss"
+  }
+}

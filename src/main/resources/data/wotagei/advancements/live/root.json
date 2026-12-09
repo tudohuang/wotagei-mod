@@ -1,0 +1,22 @@
+{
+  "display": {
+    "icon": {
+      "item": "wotagei:e_ticket"
+    },
+    "title": {
+      "translate": "advancement.wotagei.root"
+    },
+    "description": {
+      "translate": "advancement.wotagei.root.desc"
+    },
+    "frame": "task",
+    "background": "minecraft:textures/block/black_concrete.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:tick"
+    }
+  }
+}

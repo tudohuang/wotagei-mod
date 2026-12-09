@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "wotagei:block/hall_floor_zone_4"
+  }
+}

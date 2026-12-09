@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wotagei:block/ticket_gate"
+    },
+    "facing=east": {
+      "model": "wotagei:block/ticket_gate",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wotagei:block/ticket_gate",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wotagei:block/ticket_gate",
+      "y": 270
+    }
+  }
+}

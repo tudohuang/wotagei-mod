@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wotagei:block/izakaya_table"
+    },
+    "facing=east": {
+      "model": "wotagei:block/izakaya_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wotagei:block/izakaya_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wotagei:block/izakaya_table",
+      "y": 270
+    }
+  }
+}

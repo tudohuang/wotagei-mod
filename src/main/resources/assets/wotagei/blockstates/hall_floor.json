@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "zone=0": {
+      "model": "wotagei:block/hall_floor"
+    },
+    "zone=1": {
+      "model": "wotagei:block/hall_floor_zone_1"
+    },
+    "zone=2": {
+      "model": "wotagei:block/hall_floor_zone_2"
+    },
+    "zone=3": {
+      "model": "wotagei:block/hall_floor_zone_3"
+    },
+    "zone=4": {
+      "model": "wotagei:block/hall_floor_zone_4"
+    },
+    "zone=5": {
+      "model": "wotagei:block/hall_floor_zone_5"
+    },
+    "zone=6": {
+      "model": "wotagei:block/hall_floor_zone_6"
+    },
+    "zone=7": {
+      "model": "wotagei:block/hall_floor_zone_7"
+    },
+    "zone=8": {
+      "model": "wotagei:block/hall_floor_zone_8"
+    },
+    "zone=9": {
+      "model": "wotagei:block/hall_floor_zone_9"
+    }
+  }
+}

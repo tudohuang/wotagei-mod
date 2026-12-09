@@ -1,0 +1,29 @@
+{
+  "parent": "wotagei:item/can_badge_star",
+  "overrides": [
+    {
+      "predicate": {
+        "wotagei:pattern": 0.099
+      },
+      "model": "wotagei:item/can_badge_heart"
+    },
+    {
+      "predicate": {
+        "wotagei:pattern": 0.199
+      },
+      "model": "wotagei:item/can_badge_note"
+    },
+    {
+      "predicate": {
+        "wotagei:pattern": 0.299
+      },
+      "model": "wotagei:item/can_badge_pick"
+    },
+    {
+      "predicate": {
+        "wotagei:pattern": 0.399
+      },
+      "model": "wotagei:item/can_badge_crown"
+    }
+  ]
+}

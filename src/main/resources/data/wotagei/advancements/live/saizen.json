@@ -1,0 +1,20 @@
+{
+  "parent": "wotagei:live/root",
+  "display": {
+    "icon": {
+      "item": "wotagei:crowd_barrier"
+    },
+    "title": {
+      "translate": "advancement.wotagei.saizen"
+    },
+    "description": {
+      "translate": "advancement.wotagei.saizen.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

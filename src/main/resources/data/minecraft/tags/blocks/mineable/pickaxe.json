@@ -1,0 +1,18 @@
+{
+  "values": [
+    "wotagei:truss",
+    "wotagei:stage_light",
+    "wotagei:crowd_barrier",
+    "wotagei:ticket_gate",
+    "wotagei:silver_tape_cannon",
+    "wotagei:show_console",
+    "wotagei:confetti_cannon",
+    "wotagei:co2_jet",
+    "wotagei:flame_unit",
+    "wotagei:fog_machine",
+    "wotagei:stage_door",
+    "wotagei:bus_stop",
+    "wotagei:hall_floor",
+    "wotagei:venue_paving"
+  ]
+}

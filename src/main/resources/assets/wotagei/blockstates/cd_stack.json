@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "layers=1": {
+      "model": "wotagei:block/cd_stack_1"
+    },
+    "layers=2": {
+      "model": "wotagei:block/cd_stack_2"
+    },
+    "layers=3": {
+      "model": "wotagei:block/cd_stack_3"
+    },
+    "layers=4": {
+      "model": "wotagei:block/cd_stack_4"
+    },
+    "layers=5": {
+      "model": "wotagei:block/cd_stack_5"
+    },
+    "layers=6": {
+      "model": "wotagei:block/cd_stack_6"
+    },
+    "layers=7": {
+      "model": "wotagei:block/cd_stack_7"
+    },
+    "layers=8": {
+      "model": "wotagei:block/cd_stack_8"
+    },
+    "layers=9": {
+      "model": "wotagei:block/cd_stack_9"
+    },
+    "layers=10": {
+      "model": "wotagei:block/cd_stack_10"
+    },
+    "layers=11": {
+      "model": "wotagei:block/cd_stack_11"
+    },
+    "layers=12": {
+      "model": "wotagei:block/cd_stack_12"
+    },
+    "layers=13": {
+      "model": "wotagei:block/cd_stack_13"
+    },
+    "layers=14": {
+      "model": "wotagei:block/cd_stack_14"
+    },
+    "layers=15": {
+      "model": "wotagei:block/cd_stack_15"
+    },
+    "layers=16": {
+      "model": "wotagei:block/cd_stack_16"
+    }
+  }
+}

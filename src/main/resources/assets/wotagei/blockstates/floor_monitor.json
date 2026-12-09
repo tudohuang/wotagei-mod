@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wotagei:block/floor_monitor"
+    },
+    "facing=east": {
+      "model": "wotagei:block/floor_monitor",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wotagei:block/floor_monitor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wotagei:block/floor_monitor",
+      "y": 270
+    }
+  }
+}

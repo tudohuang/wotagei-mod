@@ -1,0 +1,20 @@
+{
+  "parent": "wotagei:live/tousen",
+  "display": {
+    "icon": {
+      "item": "wotagei:e_ticket"
+    },
+    "title": {
+      "translate": "advancement.wotagei.kamiseki"
+    },
+    "description": {
+      "translate": "advancement.wotagei.kamiseki.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

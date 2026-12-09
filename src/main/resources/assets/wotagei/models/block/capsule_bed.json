@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "wotagei:block/capsule_front",
+    "side": "wotagei:block/capsule_side",
+    "top": "wotagei:block/capsule_side"
+  }
+}

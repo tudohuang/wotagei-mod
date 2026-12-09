@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wotagei:block/crowd_barrier"
+    },
+    "facing=east": {
+      "model": "wotagei:block/crowd_barrier",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wotagei:block/crowd_barrier",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wotagei:block/crowd_barrier",
+      "y": 270
+    }
+  }
+}

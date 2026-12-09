@@ -1,0 +1,20 @@
+{
+  "parent": "wotagei:live/root",
+  "display": {
+    "icon": {
+      "item": "wotagei:lottery_ticket"
+    },
+    "title": {
+      "translate": "advancement.wotagei.zenochi"
+    },
+    "description": {
+      "translate": "advancement.wotagei.zenochi.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

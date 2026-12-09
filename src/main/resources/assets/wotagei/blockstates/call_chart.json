@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wotagei:block/call_chart"
+    },
+    "facing=east": {
+      "model": "wotagei:block/call_chart",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wotagei:block/call_chart",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wotagei:block/call_chart",
+      "y": 270
+    }
+  }
+}

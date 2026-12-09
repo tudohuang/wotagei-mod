@@ -1,0 +1,13 @@
+{
+  "values": [
+    "wotagei:stage_floor",
+    "wotagei:speaker",
+    "wotagei:floor_monitor",
+    "wotagei:merch_booth",
+    "wotagei:oshi_shelf",
+    "wotagei:trade_board",
+    "wotagei:izakaya_table",
+    "wotagei:call_chart",
+    "wotagei:cheki_booth"
+  ]
+}

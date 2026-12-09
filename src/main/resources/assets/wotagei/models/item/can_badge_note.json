@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "wotagei:item/badge_base",
+    "layer1": "wotagei:item/badge_note"
+  }
+}

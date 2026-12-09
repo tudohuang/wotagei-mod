@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "wotagei:block/confetti_cannon"
+    },
+    "powered=true": {
+      "model": "wotagei:block/confetti_cannon"
+    }
+  }
+}

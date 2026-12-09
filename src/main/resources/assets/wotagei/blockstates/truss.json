@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "wotagei:block/truss"
+    },
+    "axis=z": {
+      "model": "wotagei:block/truss_horizontal",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "wotagei:block/truss_horizontal",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wotagei:block/bus_stop"
+    },
+    "facing=east": {
+      "model": "wotagei:block/bus_stop",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wotagei:block/bus_stop",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wotagei:block/bus_stop",
+      "y": 270
+    }
+  }
+}

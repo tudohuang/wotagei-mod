@@ -1,0 +1,20 @@
+{
+  "parent": "wotagei:live/root",
+  "display": {
+    "icon": {
+      "item": "wotagei:glowstick_pink"
+    },
+    "title": {
+      "translate": "advancement.wotagei.battle_win"
+    },
+    "description": {
+      "translate": "advancement.wotagei.battle_win.desc"
+    },
+    "frame": "goal"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

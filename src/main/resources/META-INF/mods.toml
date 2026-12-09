@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="wotagei"
+version="${mod_version}"
+displayName="地下藝 Wotagei"
+description='''讓 Steve 打ヲタ芸！螢光棒、UO、孔雀、ライブ会場、YouTube 大螢幕。可與 WajuMod（娃聚模組）連動。'''
+
+[[dependencies.wotagei]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.wotagei]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.wotagei]]
+modId="mcef"
+mandatory=false
+versionRange="[2.1,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.wotagei]]
+modId="wajumod"
+mandatory=false
+versionRange="[1.4,)"
+ordering="NONE"
+side="BOTH"

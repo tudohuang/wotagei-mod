@@ -1,0 +1,13 @@
+{
+  "category": "misc",
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "wotagei:speaker"
+    }
+  ],
+  "result": {
+    "item": "wotagei:floor_monitor",
+    "count": 2
+  }
+}

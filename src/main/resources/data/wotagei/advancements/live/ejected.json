@@ -1,0 +1,20 @@
+{
+  "parent": "wotagei:live/root",
+  "display": {
+    "icon": {
+      "item": "wotagei:baton"
+    },
+    "title": {
+      "translate": "advancement.wotagei.ejected"
+    },
+    "description": {
+      "translate": "advancement.wotagei.ejected.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,119 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#1d1d26;color:#eee;font:13px sans-serif}#lab{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none}#lab div{position:absolute;color:#fff;font-weight:bold}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script></head><body><div id="lab"></div>
+<script type="module">
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search);
+const name = q.get('move') || 'romance', cols = +(q.get('cols') || 8), rows = +(q.get('rows') || 2), view = q.get('view') || 'front';
+const startBeat = +(q.get('from') || 0), stepBeat = q.get('step') ? +q.get('step') : null;
+const mot = await (await fetch(name + '.json')).json();
+const N = mot.frames.length, fps = mot.fps;
+const raw = q.get('raw') ? await (await fetch(name + '.raw.json')).json() : null;
+const rawGeo = new THREE.BufferGeometry(); let rawPos = null;
+if (raw) { rawPos = new Float32Array(raw.bones.length * 6); rawGeo.setAttribute('position', new THREE.BufferAttribute(rawPos, 3)); }
+const W = 1600, H = 900, cw = W / cols, ch = H / rows;
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.setScissorTest(true); document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.add(new THREE.AmbientLight(0xffffff, 0.7)); const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(-2, 3, -4); scene.add(dl);
+const grid = new THREE.GridHelper(48, 12, 0x555566, 0x3a3a48); grid.position.y = -24; scene.add(grid);
+const root = new THREE.Group(); root.scale.set(-1, -1, 1); scene.add(root);
+const rawRoot = new THREE.Group(); rawRoot.scale.set(-1, -1, 1); scene.add(rawRoot);
+if (raw) { rawRoot.add(new THREE.LineSegments(rawGeo, new THREE.LineBasicMaterial({ color: 0xffff40 }))); root.position.x = -16; rawRoot.position.x = 16; }
+const lift = new THREE.Group(); root.add(lift);
+const torso = new THREE.Group(); torso.position.set(0, 12, 0); lift.add(torso);
+const body = new THREE.Group(); body.position.set(0, -12, 0); torso.add(body);
+const M = c => new THREE.MeshLambertMaterial({ color: c });
+function box(parent, x, y, z, w, h, d, c, front) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [M(c), M(c), M(c), M(c), M(c), M(front ?? c)]); m.position.set(x + w / 2, y + h / 2, z + d / 2); parent.add(m); return m; }
+function part(x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); body.add(g); return g; }
+const head = part(0, 0, 0); box(head, -4, -8, -4, 8, 8, 8, 0xc89070, 0xffd0b0); box(head, -2.5, -5, -4.3, 1.5, 1.5, 0.3, 0x222244); box(head, 1, -5, -4.3, 1.5, 1.5, 0.3, 0x222244);
+box(part(0, 0, 0), -4, 0, -2, 8, 12, 4, 0x2aa0a0, 0x50e0e0);
+const rArm = part(-5, 2, 0), lArm = part(5, 2, 0); box(rArm, -3, -2, -2, 4, 12, 4, 0xc89070, 0xffd0b0); box(lArm, -1, -2, -2, 4, 12, 4, 0xc89070, 0xffd0b0);
+const rLeg = part(-1.9, 12, 0), lLeg = part(1.9, 12, 0); box(rLeg, -2, 0, -2, 4, 12, 4, 0x3040a0, 0x5060d0); box(lLeg, -2, 0, -2, 4, 12, 4, 0x3040a0, 0x5060d0);
+// 螢光棒（同 models/item/glowstick.json + thirdperson 設定: 手臂方向 y = 7.2 + 0.85 * 模型y）
+const itemName = q.get('item');
+const itemModel = itemName ? await (await fetch(itemName + '.json')).json() : null;
+const stickColor = { r: +(q.get('rc') || 0xff40c0), l: +(q.get('lc') || 0x40e0ff) };
+function buildItem(model, left, color) {
+  // ItemInHandLayer: rotX(-90)·rotY(180)·translate(±1, 2, -10)px → ItemTransform(translate, rotationXYZ, scale) → translate(-8,-8,-8)
+  const g1 = new THREE.Group(); g1.quaternion.setFromEuler(new THREE.Euler(-Math.PI / 2, Math.PI, 0, 'XYZ'));
+  const g2 = new THREE.Group(); g2.position.set(left ? -1 : 1, 2, -10); g1.add(g2);
+  const d = model.display[left ? 'thirdperson_lefthand' : 'thirdperson_righthand'];
+  const g3 = new THREE.Group(); const R = Math.PI / 180;
+  g3.position.set((left ? -1 : 1) * d.translation[0], d.translation[1], d.translation[2]);
+  g3.quaternion.setFromEuler(new THREE.Euler(d.rotation[0] * R, (left ? -1 : 1) * d.rotation[1] * R, (left ? -1 : 1) * d.rotation[2] * R, 'XYZ'));
+  g3.scale.setScalar(d.scale[0]); g2.add(g3);
+  const g4 = new THREE.Group(); g4.position.set(-8, -8, -8); g3.add(g4);
+  const texCol = { '#handle': [0x2a2a33, 1], '#socket': [0x2a2a33, 1], '#cap': [0x2a2a33, 1], '#plate': [0xe8e8ee, 1], '#tube': [color, 1, true], '#halo': [color, 0.25, true] };
+  for (const el of model.elements) {
+    const tex = Object.values(el.faces)[0].texture; const [c, op, glow] = texCol[tex] || [0xff00ff, 1];
+    const mat = glow ? new THREE.MeshBasicMaterial({ color: c, transparent: op < 1, opacity: op, depthWrite: op >= 1 }) : M(c);
+    const size = [0, 1, 2].map(i => el.to[i] - el.from[i]);
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
+    const ctr = [0, 1, 2].map(i => (el.to[i] + el.from[i]) / 2);
+    if (el.rotation) {
+      const piv = new THREE.Group(); piv.position.set(...el.rotation.origin);
+      piv.rotation[el.rotation.axis] = el.rotation.angle * R; mesh.position.set(...ctr.map((v, i) => v - el.rotation.origin[i])); piv.add(mesh); g4.add(piv);
+    } else { mesh.position.set(...ctr); g4.add(mesh); }
+  }
+  return g1;
+}
+// 手腕彎曲（同 WotaMoves: UOグルグル 繞手臂 X 軸 -90°，中心在手臂方向 10 像素）
+const wristOn = q.get('move') === 'uo_guruguru';
+const wrists = [];
+function withWrist(obj, x) {
+  if (!wristOn) return obj;
+  const w = new THREE.Group(); w.position.set(x, 10, -2); wrists.push(w);
+  const inner = new THREE.Group(); inner.position.set(-x, -10, 2); inner.add(obj); w.add(inner); return w;
+}
+if (itemModel) { rArm.add(withWrist(buildItem(itemModel, false, stickColor.r), -1)); lArm.add(withWrist(buildItem(itemModel, true, stickColor.l), 1)); }
+else for (const [a, x, c] of [[rArm, -1, stickColor.r], [lArm, 1, stickColor.l]]) {
+  const seg = (w, y0, y1, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w * 0.85, (y1 - y0) * 0.85, w * 0.85), mat); m.position.set(x, 7.2 + 0.85 * (y0 + y1) / 2, -2); a.add(m); };
+  seg(3, 0, 4.2, M(0x2a2a33)); seg(3.6, 4.2, 5.2, M(0xc8ccd8));
+  seg(2.4, 5.2, 15.2, new THREE.MeshBasicMaterial({ color: c })); seg(1.6, 15.2, 15.9, new THREE.MeshBasicMaterial({ color: c }));
+  seg(4, 5.4, 16, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.25, depthWrite: false }));
+}
+// 光軌: 畫出前 0.5 秒尖端與管身走過的位置（同遊戲: 尖端 20.5、管身 16）
+const trailGeo = new THREE.BufferGeometry(); const TRAIL_N = 10 * 5 * 2 * 2; const trailPos = new Float32Array(TRAIL_N * 3), trailCol = new Float32Array(TRAIL_N * 3);
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3)); trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
+const trailPts = new THREE.Points(trailGeo, new THREE.PointsMaterial({ size: 2.2, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+if (q.get('trail')) root.add(trailPts);
+const qset = (g, f, o) => g.quaternion.set(f[o], f[o + 1], f[o + 2], f[o + 3]);
+let lastFrameT = 0;
+function lerpFrame(t) { lastFrameT = t; const i = Math.floor(t) % N, j = (i + 1) % N, k = t - Math.floor(t); const a = mot.frames[i], b = mot.frames[j]; return a.map((v, n) => v + (b[n] - v) * k); }
+function pose(f) {
+  qset(torso, f, 0); head.rotation.order = 'ZYX'; head.rotation.set(f[4], f[5], 0);
+  qset(rArm, f, 6); qset(lArm, f, 10); qset(rLeg, f, 14); qset(lLeg, f, 18);
+  for (const w of wrists) w.rotation.x = -Math.PI / 2;
+  for (const g of [torso, rArm, lArm, rLeg, lLeg]) g.quaternion.normalize();
+  lift.position.y = 0; root.updateMatrixWorld(true);
+  // 腳踩地 (同 Java liftModelUnits)
+  const foot = (leg, x) => { const v = new THREE.Vector3(0, 12, 0).applyQuaternion(leg.quaternion).add(new THREE.Vector3(x, 12, 0)).sub(new THREE.Vector3(0, 12, 0)).applyQuaternion(torso.quaternion).add(new THREE.Vector3(0, 12, 0)); return v.y; };
+  const liftU = Math.max(foot(rLeg, -1.9), foot(lLeg, 1.9)) - 24 + (f[22] || 0); lift.position.y = -liftU;
+}
+function tipModel(arm, along) { const x = arm === rArm ? -1 : 1; root.updateMatrixWorld(true); const w = arm.localToWorld(new THREE.Vector3(x, along, -2)); return root.worldToLocal(w); }
+function buildTrail(sec) { let n = 0; const hex = h => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+  for (let k = 0; k < 50; k++) { const t = sec - k / 100; if (t < 0) break; pose(lerpFrame(t * fps)); const fade = 1 - k / 50;
+    for (const [arm, col] of [[rArm, stickColor.r], [lArm, stickColor.l]]) for (const along of [20.5, 16]) { if (n >= TRAIL_N) break; const p = tipModel(arm, along); p.y += lift.position.y; trailPos.set([p.x, p.y, p.z], n * 3); trailCol.set(hex(col).map(v => v * fade), n * 3); n++; } }
+  trailGeo.setDrawRange(0, n); trailGeo.attributes.position.needsUpdate = true; trailGeo.attributes.color.needsUpdate = true; }
+const cams = { front: [0, -6, (q.get('dist') ? -q.get('dist') : -105)], side: [105, -6, 0], three: [-60, 5, -85] };
+const lab = document.getElementById('lab');
+const total = mot.beats ? mot.beats : N / fps * 2;
+const step = stepBeat ?? (mot.beats ? Math.max(0.25, (mot.beats - startBeat) / (cols * rows)) : total / (cols * rows));
+for (let i = 0; i < cols * rows; i++) {
+  const beat = startBeat + i * step;
+  const sec = mot.bpm ? beat * 60 / mot.bpm : beat / 2;
+  if (q.get('trail')) buildTrail(sec);
+  pose(lerpFrame(sec * fps));
+  if (raw) { const w = raw.frames[Math.floor(sec * fps) % N]; let maxY = -1e9; for (const p of w) maxY = Math.max(maxY, p[1]);
+    raw.bones.forEach(([a, b], k) => { rawPos.set([w[a][0], w[a][1] - maxY + 24, w[a][2]], k * 6); rawPos.set([w[b][0], w[b][1] - maxY + 24, w[b][2]], k * 6 + 3); });
+    rawGeo.attributes.position.needsUpdate = true; }
+  const c = new THREE.PerspectiveCamera(34, cw / ch, 1, 500); c.position.set(...cams[view]); c.lookAt(0, -8, 0);
+  const x = (i % cols) * cw, y = H - (Math.floor(i / cols) + 1) * ch;
+  r.setViewport(x, y, cw, ch); r.setScissor(x, y, cw, ch); r.render(scene, c);
+  const d = document.createElement('div'); d.style.left = (x + 6) + 'px'; d.style.top = (H - y - ch + 4) + 'px';
+  d.textContent = mot.bpm ? `拍 ${beat.toFixed(2)}` : `${sec.toFixed(1)}s`; lab.appendChild(d);
+}
+if (q.get('debug')) { pose(lerpFrame(+q.get('debug')));
+  const sh = new THREE.Vector3(); lArm.getWorldPosition(sh); const tip = lArm.localToWorld(new THREE.Vector3(0, 12, 0)); const d = tip.sub(sh).normalize();
+  const tu = torso.localToWorld(new THREE.Vector3(0, -12, 0)).sub(torso.getWorldPosition(new THREE.Vector3())).normalize();
+  const pre = document.createElement('pre'); pre.id='dbg'; pre.textContent = JSON.stringify({ LA_model: [-d.x, -d.y, d.z].map(v => v.toFixed(2)), torsoUp_model: [-tu.x, -tu.y, tu.z].map(v => v.toFixed(2)), frame: mot.frames[+q.get('debug')].slice(0,4), torsoQ: torso.quaternion.toArray(), rootScale: root.scale.toArray() }); document.body.appendChild(pre); }
+document.title = 'done';
+</script></body></html>

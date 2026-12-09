@@ -1,0 +1,15 @@
+{
+  "category": "misc",
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "item": "wotagei:silver_tape"
+    }
+  ],
+  "result": {
+    "item": "wotagei:tape_album"
+  }
+}

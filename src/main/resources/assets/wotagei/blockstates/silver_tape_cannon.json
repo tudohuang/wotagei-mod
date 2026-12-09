@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "wotagei:block/silver_tape_cannon"
+    },
+    "powered=true": {
+      "model": "wotagei:block/silver_tape_cannon"
+    }
+  }
+}

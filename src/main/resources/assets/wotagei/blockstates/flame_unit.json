@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "wotagei:block/flame_unit"
+    },
+    "powered=true": {
+      "model": "wotagei:block/flame_unit"
+    }
+  }
+}

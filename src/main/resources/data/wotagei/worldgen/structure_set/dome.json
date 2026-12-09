@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "wotagei:dome",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 72,
+    "separation": 32,
+    "salt": 1960304,
+    "exclusion_zone": {
+      "other_set": "wotagei:outdoor",
+      "chunk_count": 12
+    }
+  }
+}
