@@ -44,6 +44,8 @@ public final class FanContent {
 	public static final List<Item> TAB = new ArrayList<>();
 
 	public static Block FLOWER_STAND, OSHI_SHELF, SHOW_CONSOLE, CONFETTI_CANNON, CO2_JET, FLAME_UNIT, FOG_MACHINE;
+
+	public static Block COLD_SPARK;
 	public static Block CALL_CHART, TRADE_BOARD, IZAKAYA_TABLE, STAGE_DOOR, WAIT_AREA, BUS_STOP, CAPSULE_BED, CHEKI_BOOTH;
 	public static BlockEntityType<CallChartBlockEntity> CALL_CHART_BE;
 	public static BlockEntityType<TradeBoardBlockEntity> TRADE_BOARD_BE;
@@ -83,6 +85,7 @@ public final class FanContent {
 			CO2_JET = block("co2_jet", new EffectBlock(EffectBlock.Kind.CO2, machine()));
 			FLAME_UNIT = block("flame_unit", new EffectBlock(EffectBlock.Kind.FLAME, machine()));
 			FOG_MACHINE = block("fog_machine", new EffectBlock(EffectBlock.Kind.FOG, machine()));
+			COLD_SPARK = block("cold_spark", new EffectBlock(EffectBlock.Kind.SPARK, machine()));
 			CALL_CHART = block("call_chart", new CallChartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(1f).sound(SoundType.WOOD).noOcclusion()));
 			TRADE_BOARD = block("trade_board", new TradeBoardBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));
 			IZAKAYA_TABLE = block("izakaya_table", new IzakayaTableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));

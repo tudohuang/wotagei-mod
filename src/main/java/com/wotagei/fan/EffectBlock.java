@@ -22,7 +22,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * 火柱只是視覺效果，不會燒到人。
  */
 public class EffectBlock extends Block {
-	public enum Kind { CONFETTI, CO2, FLAME, FOG }
+	public enum Kind { CONFETTI, CO2, FLAME, FOG, SPARK }
 
 	public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
 	private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 10, 14);
@@ -56,7 +56,7 @@ public class EffectBlock extends Block {
 	}
 
 	private int interval() {
-		return kind == Kind.FOG ? 4 : 2;
+		return kind == Kind.FOG ? 4 : kind == Kind.SPARK ? 1 : 2;
 	}
 
 	@Override
@@ -85,6 +85,13 @@ public class EffectBlock extends Block {
 				for (int i = 0; i < 12; i++)
 					level.sendParticles(ParticleTypes.FLAME, x + r.triangle(0, 0.15), y, z + r.triangle(0, 0.15), 0, r.triangle(0, 0.05), 1, r.triangle(0, 0.05), 0.45 + r.nextDouble() * 0.35);
 				level.sendParticles(ParticleTypes.LARGE_SMOKE, x, y + 4.5, z, 2, 0.3, 0.3, 0.3, 0.01);
+			}
+			case SPARK -> {
+				// 冷焰火（コールドスパーク）: 往上噴的白金色火花，不燙
+				if (n % 12 == 0) level.playSound(null, pos, SoundEvents.FIREWORK_ROCKET_TWINKLE_FAR, SoundSource.BLOCKS, 1.2f, 1.6f);
+				for (int i = 0; i < 10; i++)
+					level.sendParticles(ParticleTypes.FIREWORK, x + r.triangle(0, 0.1), y, z + r.triangle(0, 0.1), 0, r.triangle(0, 0.06), 1, r.triangle(0, 0.06), 0.55 + r.nextDouble() * 0.4);
+				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y + 0.2, z, 3, 0.1, 0.4, 0.1, 0.05);
 			}
 			case FOG -> {
 				for (int i = 0; i < 3; i++)

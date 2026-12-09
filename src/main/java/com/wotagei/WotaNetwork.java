@@ -70,6 +70,10 @@ public final class WotaNetwork {
 					KujakuItem.cycleMode(player, stack);
 					return;
 				}
+				if (stack.getItem() instanceof ColorPenlightItem) {
+					ColorPenlightItem.cycle(player, stack);
+					return;
+				}
 			}
 		});
 		Net.s2c(DanceState.class, DanceState::read);

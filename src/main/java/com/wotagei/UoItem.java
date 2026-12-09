@@ -31,6 +31,11 @@ public class UoItem extends GlowstickItem {
 		super(ORANGE, properties);
 	}
 
+	/** 其他顏色的大閃（黃閃、白閃…）: 一樣要折、一樣會變暗 */
+	public UoItem(int color, Properties properties) {
+		super(color, properties);
+	}
+
 	public static boolean isLit(ItemStack stack) {
 		return WotageiMod.LIT_AT.has(stack);
 	}
@@ -52,7 +57,8 @@ public class UoItem extends GlowstickItem {
 	public int glowColor(ItemStack stack, long gameTime) {
 		// 越亮越偏白（UO 亮到中心看起來接近白色）
 		float w = 0.18f * brightness(stack, gameTime);
-		int r = 0xFF, g = (int) (0x50 + (0xFF - 0x50) * w), b = (int) (0x08 + (0xFF - 0x08) * w);
+		int r0 = color >> 16 & 255, g0 = color >> 8 & 255, b0 = color & 255;
+		int r = (int) (r0 + (255 - r0) * w), g = (int) (g0 + (255 - g0) * w), b = (int) (b0 + (255 - b0) * w);
 		return (r << 16) | (g << 8) | b;
 	}
 

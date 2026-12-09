@@ -59,7 +59,9 @@ public class ShowConsoleBlock extends HorizontalDirectionalBlock {
 			return InteractionResult.SUCCESS;
 		}
 		if (player.getItemInHand(hand).is(FanContent.SETLIST)) {
-			ShowManager.toggleAuto((ServerLevel) level, pos, (ServerPlayer) player);
+			String prog = SetlistItem.program(held);
+			if (prog.isEmpty()) ShowManager.toggleAuto((ServerLevel) level, pos, (ServerPlayer) player);
+			else ShowManager.startProgram((ServerLevel) level, pos, (ServerPlayer) player, ShowProgram.parse(prog));
 			return InteractionResult.SUCCESS;
 		}
 		if (player.isShiftKeyDown()) ShowManager.callNumbers((ServerLevel) level, pos, (ServerPlayer) player);

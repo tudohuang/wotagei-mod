@@ -13,6 +13,7 @@
     "wotagei:stage_door",
     "wotagei:bus_stop",
     "wotagei:hall_floor",
-    "wotagei:venue_paving"
+    "wotagei:venue_paving",
+    "wotagei:cold_spark"
   ]
 }

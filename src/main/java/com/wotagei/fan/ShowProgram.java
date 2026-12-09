@@ -45,11 +45,11 @@ public final class ShowProgram {
 		public boolean uo;
 		public final List<Cue> cues = new ArrayList<>();
 
-		Step(Kind kind, int line) { this.kind = kind; this.line = line; }
+		public Step(Kind kind, int line) { this.kind = kind; this.line = line; }
 
 		/** 這首有沒有自己排特效（有的話就不自動打炎・銀テ） */
 		public boolean hasEffects() {
-			for (Cue c : cues) if (c.action.equals("light") || c.action.equals("pyro") || c.action.equals("fog") || c.action.equals("burst") || c.action.equals("house")) return true;
+			for (Cue c : cues) if (c.action.equals("light") || c.action.equals("pyro") || c.action.equals("fog") || c.action.equals("burst") || c.action.equals("house") || c.action.equals("rain") || c.action.equals("spark")) return true;
 			return false;
 		}
 	}
@@ -104,6 +104,8 @@ public final class ShowProgram {
 		device("fog", "スモーク", "煙", "烟", "smoke", "fog");
 		device("pyro", "炎・co2", "炎", "火焰", "火", "co2", "pyro", "fire");
 		device("burst", "銀テ・紙吹雪", "銀テ", "紙吹雪", "彩帶", "彩带", "burst", "confetti");
+		device("rain", "銀テ雨", "彩帶雨", "彩带雨", "tape_rain", "taperain");
+		device("spark", "冷焰火", "冷煙火", "コールドスパーク", "スパーク", "spark");
 	}
 
 	private static void color(String id, String... names) { for (String n : names) COLORS.put(n.toLowerCase(Locale.ROOT), id); }
@@ -139,6 +141,67 @@ public final class ShowProgram {
 		if (n.matches()) return Math.min(Integer.parseInt(n.group(1)), WotaMoves.COUNT - 1);
 		Integer m = moves().get(t);
 		return m == null ? -1 : m;
+	}
+
+	/** 「1:23」「1:23.5」→ 毫秒；不是時間 = -1 */
+	public static int parseTime(String token) {
+		return time(token.trim());
+	}
+
+	/** 毫秒 → 「1:23」或「1:23.5」 */
+	public static String fmt(int ms) {
+		int t = Math.max(0, ms) / 100, s = t / 10;
+		return (s / 60) + ":" + String.format("%02d", s % 60) + (t % 10 != 0 ? "." + (t % 10) : "");
+	}
+
+	/** 一段 → 一行字（編輯器存檔用；和手寫的格式一樣，讀得回來） */
+	public static String write(List<Step> steps, String playlistId, List<String> playlistVideos) {
+		StringBuilder b = new StringBuilder();
+		if (playlistId != null && !playlistId.isEmpty()) b.append("清單 https://www.youtube.com/playlist?list=").append(playlistId).append('\n');
+		if (playlistVideos != null && !playlistVideos.isEmpty()) {
+			b.append("清單");
+			for (String v : playlistVideos) b.append(" https://youtu.be/").append(v);
+			b.append('\n');
+		}
+		int m = 0, en = 0;
+		for (Step s : steps) {
+			String sec = s.lengthMs > 0 ? " " + (s.lengthMs / 1000) : "";
+			switch (s.kind) {
+				case DOORS -> b.append("開場").append(sec);
+				case KAGE -> b.append("影ナレ").append(sec);
+				case MC -> b.append("MC").append(sec);
+				case ENCORE_CALL -> b.append("アンコール").append(sec);
+				case EXIT -> b.append("退場").append(sec);
+				case SONG -> {
+					b.append(s.encore ? "EN" + (++en) : "M" + (++m));
+					if (s.color != null) b.append(' ').append(s.color);
+					if (s.uo) b.append(" UO");
+					if (s.move >= 0) b.append(" 招式").append(s.move);
+					if (s.video != null) b.append(" https://youtu.be/").append(s.video);
+					if (s.lengthMs > 0) b.append(' ').append(fmt(s.lengthMs));
+					String t = s.title == null ? "" : s.title.replaceAll("[#\r\n]", " ").trim();
+					if (!t.isEmpty()) b.append(' ').append(t);
+				}
+			}
+			b.append('\n');
+			for (Cue c : s.cues) {
+				String what = switch (c.action()) {
+					case "color" -> c.arg().endsWith("|uo") ? c.arg().substring(0, c.arg().length() - 3) + " UO" : c.arg();
+					case "move" -> "招式" + c.arg();
+					case "light" -> "照明 " + c.arg().toUpperCase(Locale.ROOT);
+					case "house" -> "客席照明 " + c.arg().toUpperCase(Locale.ROOT);
+					case "fog" -> "煙 " + c.arg().toUpperCase(Locale.ROOT);
+					case "pyro" -> "炎";
+					case "burst" -> "銀テ";
+					case "rain" -> "銀テ雨";
+					case "spark" -> "冷焰火";
+					case "chorus" -> ("合唱 " + c.arg()).trim();
+					default -> null;
+				};
+				if (what != null) b.append("  ").append(fmt(c.atMs())).append(' ').append(what).append('\n');
+			}
+		}
+		return b.toString();
 	}
 
 	private static int time(String token) {
@@ -250,6 +313,10 @@ public final class ShowProgram {
 		boolean uo = tok.stream().anyMatch(t -> t.equalsIgnoreCase("uo"));
 		for (int j = 0; j < tok.size(); j++) {
 			String t = tok.get(j), tl = t.toLowerCase(Locale.ROOT);
+			if (tl.equals("合唱") || tl.equals("chorus") || tl.equals("シンガロング")) {
+				step.cues.add(new Cue(at, "chorus", String.join(" ", tok.subList(j + 1, tok.size()))));
+				return;
+			}
 			if (tl.equals("uo")) {
 				if (tok.stream().noneMatch(x -> COLORS.containsKey(x.toLowerCase(Locale.ROOT)))) step.cues.add(new Cue(at, "color", "orange|uo"));
 				continue;
@@ -264,7 +331,7 @@ public final class ShowProgram {
 					else if (OFF.contains(nx)) { sw = "off"; j++; }
 				}
 				switch (dev[0]) {
-					case "pyro", "burst" -> step.cues.add(new Cue(at, dev[0], ""));
+					case "pyro", "burst", "rain", "spark" -> step.cues.add(new Cue(at, dev[0], ""));
 					default -> step.cues.add(new Cue(at, dev[0], sw == null ? "on" : sw));
 				}
 				continue;

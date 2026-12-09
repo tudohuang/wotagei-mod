@@ -11,6 +11,7 @@ public final class FanHooks {
 	public static Consumer<BlockPos> openFlowerStand = p -> {};
 	public static Consumer<BlockPos> openCallChart = p -> {};
 	public static Consumer<BlockPos> openTradeBoard = p -> {};
+	public static Consumer<InteractionHand> openSetlist = h -> {};
 
 	private FanHooks() {}
 }

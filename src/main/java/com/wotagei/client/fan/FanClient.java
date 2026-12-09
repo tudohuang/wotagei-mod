@@ -113,7 +113,7 @@ public final class FanClient {
 		});
 		modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() -> {
 			for (Block b : new Block[]{FanContent.FLOWER_STAND, FanContent.OSHI_SHELF, FanContent.SHOW_CONSOLE,
-					FanContent.CONFETTI_CANNON, FanContent.CO2_JET, FanContent.FLAME_UNIT, FanContent.FOG_MACHINE,
+					FanContent.CONFETTI_CANNON, FanContent.CO2_JET, FanContent.FLAME_UNIT, FanContent.FOG_MACHINE, FanContent.COLD_SPARK,
 					FanContent.CALL_CHART, FanContent.TRADE_BOARD, FanContent.IZAKAYA_TABLE, FanContent.STAGE_DOOR,
 					FanContent.WAIT_AREA, FanContent.BUS_STOP, FanContent.CAPSULE_BED, FanContent.CHEKI_BOOTH})
 				ItemBlockRenderTypes.setRenderLayer(b, RenderType.cutout());
@@ -131,6 +131,7 @@ public final class FanClient {
 		Net.onClient(FanNetwork.BusList.class, m -> Minecraft.getInstance().setScreen(new BusScreen(m)));
 		Net.onClient(FanNetwork.Blackout.class, m -> blackout = m.dark());
 		Net.onClient(FanNetwork.Burst.class, FanClient::burst);
+		Net.onClient(FanNetwork.Chorus.class, m -> com.wotagei.client.live.ScreenAudio.duckUntil = System.currentTimeMillis() + m.ticks() * 50L);
 
 		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
 			TEMPO.clear();
@@ -155,6 +156,7 @@ public final class FanClient {
 		});
 
 		FanHooks.openUchiwa = hand -> Minecraft.getInstance().setScreen(new UchiwaScreen(hand));
+		FanHooks.openSetlist = hand -> Minecraft.getInstance().setScreen(new SetlistEditorScreen(hand));
 		FanHooks.openFlowerStand = pos -> Minecraft.getInstance().setScreen(new FlowerStandScreen(pos));
 		FanHooks.openCallChart = pos -> Minecraft.getInstance().setScreen(new CallChartScreen(pos));
 		FanHooks.openTradeBoard = pos -> Minecraft.getInstance().setScreen(new TradeScreen(pos));
@@ -195,6 +197,7 @@ public final class FanClient {
 	private static void burst(FanNetwork.Burst m) {
 		var mc = Minecraft.getInstance();
 		if (mc.level == null) return;
+		if (m.kind() == 2) { tapeRain(mc, m.pos()); return; }
 		var type = m.kind() == 0 ? FanContent.CONFETTI : com.wotagei.live.LiveContent.SILVER_TAPE;
 		int total = m.kind() == 0 ? 1400 : 700;
 		double x = m.pos().getX() + 0.5, y = m.pos().getY() + 1.0, z = m.pos().getZ() + 0.5;
@@ -221,6 +224,24 @@ public final class FanClient {
 	}
 
 	private static final java.util.List<Object[]> DELAYED = new java.util.ArrayList<>();
+
+	/** 銀テ雨: 觀眾席上空 40 格內，分 8 波慢慢飄下來 */
+	private static void tapeRain(Minecraft mc, net.minecraft.core.BlockPos c) {
+		var r = mc.level.random;
+		for (int wave = 0; wave < 8; wave++) {
+			Runnable spawn = () -> {
+				if (mc.level == null) return;
+				for (int i = 0; i < 260; i++) {
+					double a = r.nextDouble() * Math.PI * 2, d = Math.sqrt(r.nextDouble()) * 40;
+					double x = c.getX() + 0.5 + Math.cos(a) * d, z = c.getZ() + 0.5 + Math.sin(a) * d, y = c.getY() + 22 + r.nextDouble() * 6;
+					var type = r.nextInt(3) == 0 ? FanContent.CONFETTI : com.wotagei.live.LiveContent.SILVER_TAPE;
+					mc.level.addParticle(type, true, x, y, z, r.nextGaussian() * 0.03, -0.04 - r.nextDouble() * 0.04, r.nextGaussian() * 0.03);
+				}
+			};
+			if (wave == 0) spawn.run();
+			else DELAYED.add(new Object[]{mc.level.getGameTime() + wave * 6L, spawn});
+		}
+	}
 
 	/** 對拍: 連按 4 下以上算 BPM（最多看最近 8 下），超過 2 秒沒按就重新開始 */
 	private static void tap(Minecraft mc) {

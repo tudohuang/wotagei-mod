@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "powered=false": {
+      "model": "wotagei:block/cold_spark"
+    },
+    "powered=true": {
+      "model": "wotagei:block/cold_spark"
+    }
+  }
+}

@@ -94,7 +94,11 @@ public final class ScreenAudio {
 	}
 
 	/** 跟著最近的喇叭移動的串流音效 */
+	/** 全場合唱中: 影片聲音壓低，聽得到大家唱 */
+	public static volatile long duckUntil;
+
 	final class Instance extends AbstractTickableSoundInstance {
+		private float baseVolume;
 		/** 聽得到的距離: PA 喇叭越多越遠、越大聲 */
 		final int range;
 		final int speakers;
@@ -106,7 +110,7 @@ public final class ScreenAudio {
 			attenuation = SoundInstance.Attenuation.LINEAR;
 			this.speakers = speakers;
 			this.range = (int) Math.min(160, RANGE * 0.7f + speakers * 6);
-			this.volume = Math.min(1f, 0.55f + speakers * 0.06f);
+			this.volume = this.baseVolume = Math.min(1f, 0.55f + speakers * 0.06f);
 		}
 
 		void moveTo(Vec3 p) {
@@ -127,6 +131,8 @@ public final class ScreenAudio {
 		@Override
 		public void tick() {
 			if (!BY_KEY.containsKey(key)) stop();
+			float target = System.currentTimeMillis() < duckUntil ? baseVolume * 0.3f : baseVolume;
+			volume += (target - volume) * 0.15f;
 		}
 	}
 }

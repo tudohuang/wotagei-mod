@@ -89,6 +89,12 @@ public final class FanNetwork {
 		}
 	}
 
+	/** セットリスト編輯器存檔 */
+	public record SaveSetlist(boolean mainHand, String text) implements Net.Msg {
+		public void write(FriendlyByteBuf b) { b.writeBoolean(mainHand); b.writeUtf(text, SetlistItem.MAX); }
+		static SaveSetlist read(FriendlyByteBuf b) { return new SaveSetlist(b.readBoolean(), b.readUtf(SetlistItem.MAX)); }
+	}
+
 	public record SetUchiwa(boolean mainHand, String text) implements Net.Msg {
 		public void write(FriendlyByteBuf b) { b.writeBoolean(mainHand); b.writeUtf(text, 64); }
 		static SetUchiwa read(FriendlyByteBuf b) { return new SetUchiwa(b.readBoolean(), b.readUtf(64)); }
@@ -133,6 +139,12 @@ public final class FanNetwork {
 	}
 
 	/** 客席的「ペンライトの海」（伺服器 → 客戶端）: mode 0 = 不畫、1 = 歌中、2 = MC・影ナレ（放低）、3 = アンコール待ち；rgb -1 = 自由色 */
+	/** 全場合唱: 螢幕的聲音壓低 ticks 這麼久 */
+	public record Chorus(int ticks) implements Net.Msg {
+		public void write(FriendlyByteBuf b) { b.writeVarInt(ticks); }
+		static Chorus read(FriendlyByteBuf b) { return new Chorus(b.readVarInt()); }
+	}
+
 	public record CrowdState(BlockPos center, byte mode, int rgb, boolean uo) implements Net.Msg {
 		public void write(FriendlyByteBuf b) { b.writeBlockPos(center); b.writeByte(mode); b.writeInt(rgb); b.writeBoolean(uo); }
 		static CrowdState read(FriendlyByteBuf b) { return new CrowdState(b.readBlockPos(), b.readByte(), b.readInt(), b.readBoolean()); }
@@ -216,6 +228,10 @@ public final class FanNetwork {
 		});
 		Net.s2c(Shout.class, Shout::read);
 
+		Net.c2s(SaveSetlist.class, SaveSetlist::read, (msg, player) -> {
+			ItemStack s = player.getItemInHand(msg.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+			if (s.is(FanContent.SETLIST)) SetlistItem.setProgram(s, msg.text());
+		});
 		Net.c2s(SetUchiwa.class, SetUchiwa::read, (msg, player) -> {
 			ItemStack s = player.getItemInHand(msg.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
 			if (!(s.getItem() instanceof UchiwaItem)) return;
@@ -232,6 +248,7 @@ public final class FanNetwork {
 		Net.s2c(Blackout.class, Blackout::read);
 		Net.s2c(Burst.class, Burst::read);
 		Net.s2c(CrowdState.class, CrowdState::read);
+		Net.s2c(Chorus.class, Chorus::read);
 		Net.s2c(BusList.class, BusList::read);
 		Net.c2s(BusTravel.class, BusTravel::read, (msg, player) -> BusStops.travel(player, msg.from(), msg.to()));
 		Net.c2s(TradeAction.class, TradeAction::read, (msg, player) -> {

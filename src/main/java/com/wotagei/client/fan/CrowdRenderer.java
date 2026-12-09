@@ -203,7 +203,7 @@ public final class CrowdRenderer {
 			// 螢光棒
 			int color = free ? FREE[(seed >>> 3) % FREE.length] : rgb;
 			boolean bright = !free && uo && (seed & 3) != 0;
-			if (bright) color = 0xFF4A00;
+			if (bright) color = rgb == 0xFF5A0A ? 0xFF4A00 : (Math.min(255, (rgb >> 16 & 255) + 40) << 16) | (Math.min(255, (rgb >> 8 & 255) + 40) << 8) | Math.min(255, (rgb & 255) + 40);
 			float cr = ((color >> 16) & 255) / 255f, cg = ((color >> 8) & 255) / 255f, cb = (color & 255) / 255f;
 			int sticks = (seed & 3) == 0 ? 1 : 2;
 			double phase = beats / 2 + ((seed >>> 20) & 15) / 160.0;
@@ -214,6 +214,7 @@ public final class CrowdRenderer {
 				float ang, up, len = 0.42f;
 				switch (m) {
 					case 2 -> { ang = (float) (0.15 * sw) + side; up = 0.15f; }           // MC: 放低
+					case 4 -> { ang = (float) (0.5 * Math.sin(beats / 4 * Math.PI * 2)) + side * 0.3f; up = 0.75f; }   // 合唱: 舉高慢慢左右搖
 					case 3 -> { ang = (float) (0.6 * Math.sin(phase * Math.PI)) + side; up = 0.55f; }   // アンコール: 慢慢大揮
 					default -> { ang = (float) (0.45 * sw) + side * 0.8f; up = 0.5f; }
 				}

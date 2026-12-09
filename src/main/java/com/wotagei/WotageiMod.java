@@ -58,12 +58,16 @@ public class WotageiMod {
 	public static EntityType<WotaMob> WOTA;
 	public static net.minecraftforge.common.ForgeSpawnEggItem WOTA_SPAWN_EGG;
 	public static UoItem UO;
+	public static ColorPenlightItem COLOR_PENLIGHT;
+	/** 大閃系列: 顏色名 → 物品（orange = UO） */
+	public static final java.util.Map<String, UoItem> FLASHES = new java.util.LinkedHashMap<>();
 	public static KujakuItem KUJAKU;
 
 	/** 所有會發光的物品（螢光棒 + UO + 孔雀） */
 	public static java.util.List<GlowstickItem> allGlowItems() {
 		java.util.List<GlowstickItem> list = new java.util.ArrayList<>(GLOWSTICKS.values());
-		list.add(UO);
+		list.addAll(FLASHES.values());
+		list.add(COLOR_PENLIGHT);
 		list.add(KUJAKU);
 		if (com.wotagei.live.LiveContent.BATON != null) list.add(com.wotagei.live.LiveContent.BATON);
 		return list;
@@ -86,6 +90,10 @@ public class WotageiMod {
 			COLORS.forEach((name, rgb) -> GLOWSTICKS.put(name, Reg.register(Registries.ITEM, "glowstick_" + name,
 					new GlowstickItem(rgb, new Item.Properties().stacksTo(1)))));
 			UO = Reg.register(Registries.ITEM, "uo", new UoItem(new Item.Properties().stacksTo(16)));
+			COLOR_PENLIGHT = Reg.register(Registries.ITEM, "color_penlight", new ColorPenlightItem(new Item.Properties().stacksTo(1)));
+			FLASHES.put("orange", UO);
+			for (String c : new String[]{"yellow", "white", "blue", "red", "green", "pink"})
+				FLASHES.put(c, Reg.register(Registries.ITEM, "flash_" + c, new UoItem(COLORS.get(c), new Item.Properties().stacksTo(16))));
 			KUJAKU = Reg.register(Registries.ITEM, "kujaku", new KujakuItem(new Item.Properties().stacksTo(1)));
 			// 實體類型比物品晚註冊: 生怪蛋用 Supplier
 			WOTA_SPAWN_EGG = Reg.register(Registries.ITEM, "wota_spawn_egg", new net.minecraftforge.common.ForgeSpawnEggItem(() -> WOTA, 0xFF60C0, 0x2A2A40, new Item.Properties()));
@@ -102,6 +110,8 @@ public class WotageiMod {
 				.displayItems((params, output) -> {
 					GLOWSTICKS.values().forEach(output::accept);
 					output.accept(UO);
+					FLASHES.values().stream().filter(f -> f != UO).forEach(output::accept);
+					output.accept(COLOR_PENLIGHT);
 					output.accept(KUJAKU);
 					output.accept(WOTA_SPAWN_EGG);
 				})

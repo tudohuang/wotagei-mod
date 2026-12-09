@@ -291,6 +291,11 @@ powered(h, 16 + dx, 3, 9 + dz, true); powered(h, 44 + dx, 3, 9 + dz, true); powe
 		if (!book.is(net.minecraft.world.item.Items.WRITABLE_BOOK)) h.fail("no example book");
 		var prog = com.wotagei.fan.ShowProgram.parse(com.wotagei.fan.ShowProgram.bookText(book));
 		if (!prog.errors.isEmpty()) h.fail("example errors " + prog.errors);
+		// 編輯器存檔: 寫出來再讀回去要一樣
+		String once = com.wotagei.fan.ShowProgram.write(prog.steps, prog.playlistId, prog.playlistVideos);
+		var again = com.wotagei.fan.ShowProgram.parse(once);
+		String twice = com.wotagei.fan.ShowProgram.write(again.steps, again.playlistId, again.playlistVideos);
+		if (!again.errors.isEmpty() || !once.equals(twice) || again.steps.size() != prog.steps.size()) h.fail("round trip " + again.errors + "\n" + once + "\n---\n" + twice);
 		if (prog.songCount() != 4) h.fail("songs " + prog.songCount());
 		var m3 = prog.steps.stream().filter(st -> st.kind == com.wotagei.fan.ShowProgram.Kind.SONG).toList().get(2);
 		if (!"white".equals(m3.color) || m3.cues.stream().noneMatch(c -> c.action().equals("color") && c.arg().equals("orange|uo"))) h.fail("M3 " + m3.color + " " + m3.cues);

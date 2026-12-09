@@ -62,8 +62,11 @@ public final class ShowManager {
 		public long photoUntil, returnAt;
 		/** 舞台燈（切色時一起換色） */
 		List<BlockPos> stageLights = new ArrayList<>();
+		/** 冷焰火（節目單的「冷焰火」一起噴） */
+		List<BlockPos> sparks = new ArrayList<>();
 		/** 這段折了 UO（客席的海也變亮橘） */
 		boolean uoLit;
+		long chorusUntil;
 
 		public int step() { return step; }
 
@@ -375,6 +378,7 @@ public final class ShowManager {
 		s.rig = findRig(level, pos);
 		s.screens = com.wotagei.live.ScreenManager.screensNear(level, pos, 100);   // 巨蛋: 主螢幕離 PA 帳篷快 70 格
 		s.stageLights = stageLights(level, pos);
+		s.sparks = findBlocks(level, pos, FanContent.COLD_SPARK);
 		System.out.println("[wotagei] show at " + pos.toShortString() + " screens " + s.screens + " rig " + s.rig + " lights " + s.stageLights.size());
 		com.wotagei.live.ScreenManager.takeOver(level, s.screens);
 		if (program.playlistId != null && by != null) {
@@ -564,6 +568,13 @@ public final class ShowManager {
 			case "house" -> lever(level, rig.house(), on);
 			case "fog" -> lever(level, rig.fog(), on);
 			case "burst" -> press(level, rig.burst());
+			case "rain" -> tapeRain(level, s);
+			case "spark" -> {
+				for (BlockPos p : s.sparks) effect(level, p, true);
+				int id = s.auto;
+				later(level, 80, l -> { if (s.auto == id) for (BlockPos p : s.sparks) effect(l, p, false); });
+			}
+			case "chorus" -> chorus(level, s, c.arg());
 			case "pyro" -> {
 				int sec = c.arg().isEmpty() ? 3 : Integer.parseInt(c.arg());
 				lever(level, rig.pyro(), true);
@@ -626,10 +637,10 @@ public final class ShowManager {
 				for (var hand : net.minecraft.world.InteractionHand.values()) {
 					var held = m.getItemInHand(hand);
 					boolean normal = held.getItem() instanceof com.wotagei.GlowstickItem g && com.wotagei.WotageiMod.GLOWSTICKS.containsValue(g);
-					boolean oldUo = held.is(com.wotagei.WotageiMod.UO);
+					boolean oldUo = held.getItem() instanceof com.wotagei.UoItem;
 					if (!normal && !oldUo) continue;
 					if (uo && hand == net.minecraft.world.InteractionHand.MAIN_HAND && m.kind() != WotaMob.CASUAL) {
-						var u = new net.minecraft.world.item.ItemStack(com.wotagei.WotageiMod.UO);
+						var u = new net.minecraft.world.item.ItemStack(com.wotagei.WotageiMod.FLASHES.getOrDefault(color, com.wotagei.WotageiMod.UO));
 						com.wotagei.WotageiMod.LIT_AT.set(u, level.getGameTime());
 						m.setItemInHand(hand, u);
 					} else if (stick != null && held.getItem() != stick) m.setItemInHand(hand, new net.minecraft.world.item.ItemStack(stick));
@@ -644,6 +655,51 @@ public final class ShowManager {
 		int li = java.util.Arrays.asList(com.wotagei.live.StageLightBlock.COLOR_KEYS).indexOf(uo ? "orange" : color);
 		if (li >= 0) for (BlockPos p : s.stageLights)
 			if (level.getBlockEntity(p) instanceof com.wotagei.live.StageLightBlockEntity be && be.color() != li) be.setColor(li);
+	}
+
+	private static List<BlockPos> findBlocks(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.Block block) {
+		List<BlockPos> out = new ArrayList<>();
+		for (BlockPos p : BlockPos.betweenClosed(pos.offset(-100, -16, -100), pos.offset(100, 40, 100)))
+			if (level.getBlockState(p).is(block)) out.add(p.immutable());
+		return out;
+	}
+
+	/** 特效方塊直接開／關（不靠紅石） */
+	private static void effect(ServerLevel level, BlockPos p, boolean on) {
+		var st = level.getBlockState(p);
+		if (!(st.getBlock() instanceof EffectBlock eb) || st.getValue(EffectBlock.POWERED) == on) return;
+		level.setBlock(p, st.setValue(EffectBlock.POWERED, on), 2);
+		if (on) level.scheduleTick(p, eb, 1);
+	}
+
+	/** 銀テ雨: 從天花板灑下來（畫面上一大片），觀眾頭上也真的掉幾條下來可以撿 */
+	private static void tapeRain(ServerLevel level, Show s) {
+		FanNetwork.burst(level, s.pos, 2);
+		var r = level.random;
+		for (ServerPlayer p : audience(level, s.pos)) {
+			for (int i = 0; i < 2; i++) {
+				var tape = new net.minecraft.world.item.ItemStack(com.wotagei.live.LiveContent.SILVER_TAPE_ITEM);
+				FanContent.TAPE_INFO.set(tape, TapeInfo.random((int) (level.getDayTime() / 24000L) + 1, showCount(level), r));
+				var e = new net.minecraft.world.entity.item.ItemEntity(level, p.getX() + r.triangle(0, 3), p.getY() + 12, p.getZ() + r.triangle(0, 3), tape);
+				e.setDeltaMovement(0, -0.05, 0);
+				level.addFreshEntity(e);
+			}
+		}
+	}
+
+	/** 全場合唱: 影片音量壓低、畫面打出歌詞、客席的人舉手左右搖 */
+	private static void chorus(ServerLevel level, Show s, String lyric) {
+		int ticks = 200;
+		s.chorusUntil = level.getGameTime() + ticks;
+		sendCrowd(level, s);
+		int id = s.auto;
+		later(level, ticks, l -> { if (s.auto == id) sendCrowd(l, s); });
+		for (ServerPlayer p : audience(level, s.pos)) {
+			Net.toPlayer(p, new FanNetwork.Chorus(ticks));
+			p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(10, ticks - 20, 10));
+			p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(Component.literal(lyric.isEmpty() ? "♪ ♪ ♪" : lyric).withStyle(ChatFormatting.LIGHT_PURPLE)));
+			p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.literal("♪")));
+		}
 	}
 
 	/** 演出卓附近的舞台燈 */
@@ -661,6 +717,11 @@ public final class ShowManager {
 			for (var hand : net.minecraft.world.InteractionHand.values()) {
 				var held = p.getItemInHand(hand);
 				if (!(held.getItem() instanceof com.wotagei.GlowstickItem g)) continue;
+				// 可調色ペンライト: 直接換色
+				if (g instanceof com.wotagei.ColorPenlightItem && s.color != null) {
+					int ci = com.wotagei.ColorPenlightItem.indexOf(s.color);
+					if (ci >= 0) com.wotagei.ColorPenlightItem.setIndex(held, ci);
+				}
 				if (stick != null && com.wotagei.WotageiMod.GLOWSTICKS.containsValue(g) && g != stick) {
 					var copy = new net.minecraft.world.item.ItemStack(stick);
 					Integer mv = com.wotagei.WotageiMod.MOVE.get(held);
@@ -691,7 +752,7 @@ public final class ShowManager {
 	/** 客席的ペンライトの海（客戶端補的觀眾）: 現在的狀態送給附近的玩家 */
 	static void sendCrowd(ServerLevel level, Show s) {
 		byte mode = switch (s.phase) {
-			case LIVE, ENCORE -> (byte) (s.move < 0 ? 2 : 1);
+			case LIVE, ENCORE -> (byte) (level.getGameTime() < s.chorusUntil ? 4 : s.move < 0 ? 2 : 1);
 			case KAGE -> (byte) 2;
 			case ENCORE_CALL -> (byte) 3;
 			default -> (byte) 0;
