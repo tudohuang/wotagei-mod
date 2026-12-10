@@ -6,6 +6,9 @@ const P = require('./pose-lib');
 const { sub, add, mul, dot, cross, norm, mid } = P;
 
 const [, , input, output] = process.argv;
+// --gain <倍數>: 動作幅度放大（1 = 原樣；1.5 = 手腳、身體擺動的角度變 1.5 倍）
+const gi = process.argv.indexOf('--gain');
+const GAIN = gi > 0 ? parseFloat(process.argv[gi + 1]) : 1;
 if (!input || !output) { console.error('usage: node convert-pose.js <in.json> <out.json>'); process.exit(1); }
 
 const src = JSON.parse(fs.readFileSync(input, 'utf8'));
@@ -48,6 +51,28 @@ mY = norm(mY);
 mZ = norm(sub(mZ, mul(mY, dot(mZ, mY))));
 const G = P.qconj(P.qFromBasis(cross(mY, mZ), mY, mZ));
 
+// 離「站直、手腳自然垂下」的角度放大 GAIN 倍
+function ampDir(d) {
+  if (GAIN === 1) return d;
+  const r = [0, 1, 0];
+  const a = Math.acos(Math.max(-1, Math.min(1, dot(d, r))));
+  if (a < 1e-4) return d;
+  let ax = cross(r, d);
+  if (Math.hypot(...ax) < 1e-6) return d;
+  ax = norm(ax);
+  const b = Math.min(a * GAIN, Math.PI * 0.97);
+  // r 繞 ax 轉 b（r 與 ax 垂直）
+  return norm(add(mul(r, Math.cos(b)), mul(cross(ax, r), Math.sin(b))));
+}
+function ampQuat(q) {
+  if (GAIN === 1) return q;
+  if (q[3] < 0) q = q.map(v => -v);   // 走短的那邊
+  const w = Math.max(-1, Math.min(1, q[3])), th = 2 * Math.acos(w), sn = Math.sqrt(1 - w * w);
+  if (sn < 1e-6) return q;
+  const t2 = Math.min(th * GAIN, Math.PI * 0.9) / 2;
+  return [q[0] / sn * Math.sin(t2), q[1] / sn * Math.sin(t2), q[2] / sn * Math.sin(t2), Math.cos(t2)];
+}
+
 const trackers = { ra: new P.LimbTracker(), la: new P.LimbTracker(), rl: new P.LimbTracker(), ll: new P.LimbTracker() };
 let prevTorso = null;
 const out = frames.map((w, i) => {
@@ -55,16 +80,17 @@ const out = frames.map((w, i) => {
   let torso = P.qmul(G, P.qFromBasis(X, Y, Z));
   if (prevTorso && P.qdot(torso, prevTorso) < 0) torso = torso.map(v => -v);
   prevTorso = torso;
+  torso = ampQuat(torso);
 
   const toBody = v => [dot(v, X), dot(v, Y), dot(v, Z)];
-  const limb = (key, from, to) => trackers[key].next(norm(toBody(sub(w[L[to]], w[L[from]]))));
+  const limb = (key, from, to) => trackers[key].next(ampDir(norm(toBody(sub(w[L[to]], w[L[from]])))));
 
   // 頭: 耳朵中點 → 鼻子 = 臉的朝向
   const f = norm(toBody(sub(w[L.nose], mid(w[L.left_ear], w[L.right_ear]))));
   return P.packFrame({
     torso,
-    headX: Math.asin(Math.max(-1, Math.min(1, f[1]))) - 0.25, // 鼻子本來就比耳朵低一點
-    headY: Math.atan2(-f[0], -f[2]),
+    headX: (Math.asin(Math.max(-1, Math.min(1, f[1]))) - 0.25) * GAIN, // 鼻子本來就比耳朵低一點
+    headY: Math.atan2(-f[0], -f[2]) * GAIN,
     ra: limb('ra', 'right_shoulder', 'right_wrist'),
     la: limb('la', 'left_shoulder', 'left_wrist'),
     rl: limb('rl', 'right_hip', 'right_ankle'),

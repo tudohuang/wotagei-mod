@@ -768,6 +768,8 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 			if (mob.currentZone() == null && !mob.getNavigation().isDone()) return false;
 			spot = mob.zoneSpotNear(null, 20);
 			if (spot == null && ++fails > 3) { mob.zone = null; fails = 0; }
+			// 演出中只是被擠出區界一點點: 不要停下來走回去（不然動作會一直中斷重來）
+			if (spot != null && com.wotagei.fan.ShowManager.liveNear(mob) != null && spot.distSqr(mob.blockPosition()) <= 4 * 4) return false;
 			return spot != null;
 		}
 
