@@ -37,6 +37,7 @@ public final class WotaMoves {
 	public static final int STANDARD_COUNT = 13;
 	/** wota 怪自己會跳的招式數（0..MOB_COUNT-1；不含サークル、モッシュ、リフト、ダイブ） */
 	public static final int MOB_COUNT = 9;
+	public static final int TWO_STEP = 5;
 	public static final int PENLIGHT = 7, KECHA = 8, CIRCLE_PIT = 9, MOSH = 10, LIFT = 11, DIVE = 12;
 	public static final int UO_GURUGURU = 13, KUJAKU_RAISE = 14, RAIL_LEAN = 15, UCHIWA_RAISE = 16, TOWEL_SPIN = 17;
 	/** 終演後的場外背影照: 右手上左手下、雙手拉開毛巾 */

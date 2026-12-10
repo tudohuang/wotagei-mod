@@ -19,6 +19,8 @@ public class WotaMobRenderer extends HumanoidMobRenderer<WotaMob, HumanoidModel<
 
 	public WotaMobRenderer(EntityRendererProvider.Context ctx) {
 		super(ctx, new SeatModel(ctx.bakeLayer(ModelLayers.ZOMBIE)), 0.5f);
+		// 衣服（厄介幫的黑色大字T 等）
+		addLayer(new net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<>(this, new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ZOMBIE_INNER_ARMOR)), new HumanoidModel<>(ctx.bakeLayer(ModelLayers.ZOMBIE_OUTER_ARMOR)), ctx.getModelManager()));
 		addLayer(new com.wotagei.client.fan.ClothLayer<>(this));
 	}
 

@@ -50,6 +50,11 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 	public static final int NORMAL = 0, TALL = 1, SNATCHER = 2, TALKER = 3;
 	/** 一般客: 只會揮一支螢光棒（PENLIGHT），不會脫序，也不打ヲタ芸 */
 	public static final int CASUAL = 4;
+	/** 厄介幫: 一團人一起 MIX、開圈、衝浪、二踏、拿孔雀打藝；穿黑色大字T，散場在場外一起「右上左下」 */
+	public static final int GANG = 5;
+	/** 幫派編號（同一團一樣）和據點（開圈、衝浪的中心） */
+	public int gang;
+	public BlockPos gangAnchor;
 	private static final EntityDataAccessor<Boolean> DATA_SEATED = SynchedEntityData.defineId(WotaMob.class, EntityDataSerializers.BOOLEAN);
 	/** 自己的區（"f3" = 地板第 3 區、"s5" = 看台第 5 區）；null = 還沒進過任何區 */
 	private String zone;
@@ -288,6 +293,8 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		boolean reported = now < reportedUntil;
 		if (yakkai() && danceMove() == WotaMoves.UO_GURUGURU) return "guruguru";
 		if (yakkai() && danceMove() == WotaMoves.KUJAKU_RAISE) return "kujaku";
+		if (kind() == GANG && danceMove() == WotaMoves.DIVE) return "dive";
+		if (kind() == GANG && getMainHandItem().is(WotageiMod.KUJAKU)) return "kujaku";
 		return switch (kind()) {
 			case TALL -> live || reported || now - lastBlock < 100 ? "tall" : null;
 			case SNATCHER -> now - lastSnatch < 200 || reported ? "snatch" : null;
@@ -309,6 +316,8 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		tag.putInt("Snatched", snatched);
 		if (zone != null) tag.putString("Zone", zone);
 		tag.putBoolean("Equipped", equipped);
+		tag.putInt("Gang", gang);
+		if (gangAnchor != null) tag.putLong("GangAnchor", gangAnchor.asLong());
 	}
 
 	@Override
@@ -318,6 +327,8 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		snatched = tag.getInt("Snatched");
 		zone = tag.contains("Zone") ? tag.getString("Zone") : null;
 		equipped = tag.getBoolean("Equipped");
+		gang = tag.getInt("Gang");
+		gangAnchor = tag.contains("GangAnchor") ? BlockPos.of(tag.getLong("GangAnchor")) : null;
 	}
 
 	public boolean rogue() {
@@ -534,6 +545,89 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		level().playSound(null, blockPosition(), WotaSounds.DOUTAN, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, getVoicePitch());
 		((net.minecraft.server.level.ServerLevel) level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, getX(), getY() + 2.2, getZ(), 3, 0.3, 0.2, 0.3, 0);
 		p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.wotagei.doutan").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE), true);
+	}
+
+	// ---- 厄介幫
+
+	/** 一段 12 秒，一團人照同一個時鐘輪流: MIX → 開圈 → 衝浪 → 二踏 → 孔雀打藝 */
+	public static final int GANG_PHASE = 240;
+	private static final String[] MIX = {"タイガー！", "ファイヤー！", "サイバー！", "ファイバー！", "ダイバー！", "バイバー！", "ジャージャー！"};
+
+	java.util.List<WotaMob> gangMembers() {
+		java.util.List<WotaMob> l = new java.util.ArrayList<>(level().getEntitiesOfClass(WotaMob.class, getBoundingBox().inflate(32, 8, 32), m -> m.kind() == GANG && m.gang == gang && m.isAlive()));
+		l.sort(java.util.Comparator.comparingInt(WotaMob::getId));
+		return l;
+	}
+
+	void gangTick(com.wotagei.fan.ShowManager.Show show) {
+		long now = level().getGameTime();
+		long t = Math.max(0, now - show.start);
+		long cycle = t / GANG_PHASE;
+		int phase = (int) ((cycle + (gang & 7)) % 5);
+		long start = show.start + cycle * GANG_PHASE;
+		var members = gangMembers();
+		int n = Math.max(1, members.size()), i = Math.max(0, members.indexOf(this));
+		if (gangAnchor == null) gangAnchor = blockPosition();
+		net.minecraft.world.phys.Vec3 c = net.minecraft.world.phys.Vec3.atBottomCenterOf(gangAnchor);
+		// 孔雀只在打藝那段拿；其他時候換回螢光棒
+		if (phase == 4) {
+			if (!getMainHandItem().is(WotageiMod.KUJAKU)) setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(WotageiMod.KUJAKU));
+		} else if (getMainHandItem().is(WotageiMod.KUJAKU)) equipGlow(getRandom(), now);
+		if (phase != 2 && isNoGravity()) setNoGravity(false);
+		int move;
+		switch (phase) {
+			case 0 -> {   // MIX: 一起打全場的招，輪流大聲喊
+				move = show.move;
+				if (t % 30 == 0 && i == (int) ((t / 30) % n)) {
+					level().playSound(null, blockPosition(), WotaSounds.CALL, net.minecraft.sounds.SoundSource.NEUTRAL, 2.5f, getVoicePitch());
+					com.wotagei.fan.FanNetwork.shout(this, MIX[(int) ((t / 30) % MIX.length)]);
+				}
+			}
+			case 1 -> {   // 開圈: 繞著據點跑
+				move = WotaMoves.CIRCLE_PIT;
+				double a = t * 0.09 + i * Math.PI * 2 / n;
+				double tx = c.x + Math.cos(a) * 3.2, tz = c.z + Math.sin(a) * 3.2;
+				getMoveControl().setWantedPosition(tx, c.y, tz, 1.4);
+				face(new net.minecraft.world.phys.Vec3(c.x + Math.cos(a + 0.6) * 3.2, getEyeY(), c.z + Math.sin(a + 0.6) * 3.2));
+			}
+			case 2 -> {   // 衝浪: 一個人被大家舉起來往前送，其他人舉手撐著
+				int surfer = (int) (cycle % n);
+				double k = (t % GANG_PHASE) / (double) GANG_PHASE;
+				net.minecraft.world.phys.Vec3 dir = net.minecraft.world.phys.Vec3.atBottomCenterOf(show.pos).subtract(c).multiply(1, 0, 1);
+				dir = dir.lengthSqr() < 1e-4 ? new net.minecraft.world.phys.Vec3(0, 0, -1) : dir.normalize();
+				// 舞台方向: 看螢幕／舞台（focus），沒有就往演出卓的反方向
+				var f = focus();
+				if (f != null) { var d2 = f.subtract(c).multiply(1, 0, 1); if (d2.lengthSqr() > 1e-4) dir = d2.normalize(); }
+				net.minecraft.world.phys.Vec3 at = c.add(dir.scale(k * 5));
+				if (i == surfer) {
+					move = WotaMoves.DIVE;
+					setNoGravity(true);
+					setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+					setPos(at.x, c.y + 1.9, at.z);
+				} else {
+					move = WotaMoves.LIFT;
+					double a = i * Math.PI * 2 / n;
+					getMoveControl().setWantedPosition(at.x + Math.cos(a) * 1.1, c.y, at.z + Math.sin(a) * 1.1, 1.0);
+				}
+			}
+			case 3 -> move = WotaMoves.TWO_STEP;   // 二踏
+			default -> move = show.move;          // 孔雀打藝
+		}
+		if (danceMove() != move || entityData.get(DATA_START) != start) startDance(move, start);
+	}
+
+	/** 離開演出（或 MC）: 放下衝浪的人、收起孔雀 */
+	void gangReset() {
+		if (kind() != GANG) return;
+		if (isNoGravity()) setNoGravity(false);
+		if (getMainHandItem().is(WotageiMod.KUJAKU)) equipGlow(getRandom(), level().getGameTime());
+	}
+
+	/** 黑色大字T（全團同一句） */
+	public static ItemStack gangTee(String text) {
+		ItemStack tee = new ItemStack(com.wotagei.fan.FanContent.LIVE_TEE);
+		com.wotagei.fan.FanArmorItem.setDesign(tee, 0x1A1A1A, 0, text, 0xFFFFFF);
+		return tee;
 	}
 
 	/** 坐上電車 = 回家（下一場再來） */
@@ -791,6 +885,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		@Override
 		public void stop() {
 			mob.stopDance();
+			mob.gangReset();
 		}
 
 		@Override
@@ -816,6 +911,9 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 			} else if (show.move < 0) {
 				// MC 中: 停下來聽
 				if (mob.isDancing()) mob.stopDance();
+				mob.gangReset();
+			} else if (mob.kind() == GANG && !show.towel) {
+				mob.gangTick(show);
 			} else {
 				int move = show.towel ? WotaMoves.TOWEL_SPIN : mob.kind() == CASUAL ? WotaMoves.PENLIGHT : show.move;
 				if (mob.danceMove() != move || mob.entityData.get(DATA_START) != show.start) mob.startDance(move, show.start);

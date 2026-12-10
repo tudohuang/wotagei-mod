@@ -561,6 +561,7 @@ public final class ShowManager {
 	private static void leave(ServerLevel level, Show s) {
 		if (s.rig.outside() == null) return;
 		long now = level.getGameTime();
+		Map<Integer, BlockPos> gangSpot = new HashMap<>();
 		for (WotaMob m : wotas(level, s.pos)) {
 			if (m.entry == WotaMob.OUT_OUTSIDE || m.entry == WotaMob.OUT_LEAVING) continue;
 			if (m.entry == WotaMob.OUT_NONE) m.home = m.blockPosition();   // 還在進場路上的: 家維持原本的
@@ -571,6 +572,13 @@ public final class ShowManager {
 			BlockPos station = StationSignBlock.nearest(level, s.pos, 200);
 			m.stationSpot = station == null ? null : spotNear(level, station, 5);
 			m.photoPose = m.kind() == WotaMob.CASUAL ? -1 : (level.random.nextBoolean() ? WotaMoves.BACK_POSE : WotaMoves.TOWEL_BACK);
+			if (m.kind() == WotaMob.GANG) {
+				// 厄介幫: 全團擠在一起，一起「右上左下」
+				BlockPos base = gangSpot.computeIfAbsent(m.gang, g -> spotNear(level, s.rig.outside(), 9));
+				m.outsideSpot = spotNear(level, base, 3);
+				m.photoPose = WotaMoves.BACK_POSE;
+				m.entryWait = now + 40;
+			}
 			if (m.photoPose == WotaMoves.TOWEL_BACK) m.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(FanContent.OSHI_TOWEL));
 		}
 	}

@@ -486,5 +486,8 @@
   "subtitles.wotagei.wota.death": "ヲタ：倒下",
   "subtitles.wotagei.wota.doutan": "ヲタ：同担だ！",
   "subtitles.wotagei.wota.yes": "ヲタ：謝謝",
-  "subtitles.wotagei.wota.towel": "ヲタ：タオル回せ！"
+  "subtitles.wotagei.wota.towel": "ヲタ：タオル回せ！",
+  "item.wotagei.gang_call": "厄介幫召集令",
+  "tooltip.wotagei.gang_call": "對地面右鍵: 叫來 6 人的厄介幫（MIX、開圈、衝浪、二踏、孔雀打藝，散場後在場外一起右上左下）",
+  "message.wotagei.gang_called": "厄介幫「%s」到場了"
 }

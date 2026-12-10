@@ -55,7 +55,7 @@ public final class FanContent {
 	public static BlockEntityType<FlowerStandBlockEntity> FLOWER_STAND_BE;
 	public static BlockEntityType<OshiShelfBlockEntity> OSHI_SHELF_BE;
 
-	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT;
+	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, GANG_CALL, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT;
 	public static Block STAGE_LIFT, STATION_SIGN;
 	public static SimpleParticleType CONFETTI, FOG;
 
@@ -123,6 +123,7 @@ public final class FanContent {
 			LIVE_TEE = item("live_tee", new FanArmorItem(FanArmorItem.LIVE_TEE, 0x2A2A34, new Item.Properties()));
 			CHEER_FLAG = item("cheer_flag", new FlagItem(1.3f, 0.7f, 0.45f, 0xE83A7A, new Item.Properties().stacksTo(1)));
 			BIG_FLAG = item("big_flag", new FlagItem(4.2f, 2.2f, 1.5f, 0x3AC8E8, new Item.Properties().stacksTo(1)));
+			GANG_CALL = item("gang_call", new GangCallItem(new Item.Properties().stacksTo(16)));
 			BINOCULARS = item("binoculars", new BinocularsItem(new Item.Properties().stacksTo(1)));
 			CHEKI_ITEM = item("cheki", new ChekiItem(new Item.Properties().stacksTo(1)));
 			TAPE_ALBUM = item("tape_album", new TapeAlbumItem(new Item.Properties().stacksTo(1)));

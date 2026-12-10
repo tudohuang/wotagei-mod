@@ -486,5 +486,8 @@
   "subtitles.wotagei.wota.death": "Fan dies",
   "subtitles.wotagei.wota.doutan": "Fan: same oshi!",
   "subtitles.wotagei.wota.yes": "Fan thanks you",
-  "subtitles.wotagei.wota.towel": "Fan: towels up!"
+  "subtitles.wotagei.wota.towel": "Fan: towels up!",
+  "item.wotagei.gang_call": "Rowdy Crew Call",
+  "tooltip.wotagei.gang_call": "Use on the ground to call a 6-person rowdy crew (MIX, circle pit, crowd surf, two-step, kujaku)",
+  "message.wotagei.gang_called": "The rowdy crew \"%s\" has arrived"
 }

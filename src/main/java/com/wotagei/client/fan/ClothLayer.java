@@ -80,15 +80,20 @@ public class ClothLayer<T extends LivingEntity, M extends HumanoidModel<T>> exte
 		String text = com.wotagei.fan.FanArmorItem.backText(chest);
 		if (text.isEmpty()) return;
 		var font = net.minecraft.client.Minecraft.getInstance().font;
-		ps.pushPose();
-		getParentModel().body.translateAndRotate(ps);
-		ps.translate(0, 0.28f, 3.08f / 16f);
+		// ライブT = 大字T: 前後都印、字放大；法被只印背後
+		boolean tee = chest.is(com.wotagei.fan.FanContent.LIVE_TEE);
 		int w = Math.max(1, font.width(text));
-		float s = Math.min(7.4f / 16f / w, 0.022f);
-		ps.scale(-s, s, s);
-		font.drawInBatch(text, -w / 2f, -4f, com.wotagei.fan.FanArmorItem.textColor(chest), false, ps.last().pose(), buf,
-				net.minecraft.client.gui.Font.DisplayMode.POLYGON_OFFSET, 0, light);
-		ps.popPose();
+		float s = Math.min(7.6f / 16f / w, tee ? 0.06f : 0.022f);
+		for (int side = 0; side < (tee ? 2 : 1); side++) {
+			ps.pushPose();
+			getParentModel().body.translateAndRotate(ps);
+			if (side == 1) ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180));
+			ps.translate(0, tee ? 0.36f : 0.28f, 3.08f / 16f);
+			ps.scale(-s, s, s);
+			font.drawInBatch(text, -w / 2f, -4f, com.wotagei.fan.FanArmorItem.textColor(chest), false, ps.last().pose(), buf,
+					net.minecraft.client.gui.Font.DisplayMode.POLYGON_OFFSET, 0, light);
+			ps.popPose();
+		}
 	}
 
 	/** 手掌中心（模型座標） */

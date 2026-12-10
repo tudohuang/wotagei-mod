@@ -86,6 +86,14 @@ tex('item/big_flag_pole', 16, 16, (x, y) => {
 for (const b of ['complex', 'station', 'merch_tents'])
   fs.copyFileSync(path.join(A, 'textures/item/arena_blueprint.png'), path.join(A, `textures/item/${b}_blueprint.png`));
 
+// 厄介幫召集令: 黑底紅字的紙
+tex('item/gang_call', 16, 16, (x, y) => {
+  if (x < 3 || x > 12 || y < 2 || y > 13) return T;
+  if (x === 3 || x === 12 || y === 2 || y === 13) return [150, 20, 20];
+  if ((y === 5 || y === 8 || y === 11) && x >= 5 && x <= 10 && (x + y) % 3) return [230, 40, 40];
+  return [25, 25, 25];
+});
+
 // ================================================================== 方塊貼圖
 tex('block/stage_lift_top', 16, 16, (x, y) => {
   if (x === 0 || y === 0 || x === 15 || y === 15) return ((x + y) >> 1) % 2 ? [240, 200, 30] : [30, 30, 30];
@@ -129,6 +137,7 @@ const BS = (name, data) => out(path.join(A, 'blockstates', name + '.json'), data
 const gen = (name, ...layers) => M(`item/${name}`, { parent: 'minecraft:item/generated', textures: Object.fromEntries(layers.map((l, i) => [`layer${i}`, `wotagei:item/${l}`])) });
 gen('cheer_flag', 'cheer_flag', 'cheer_flag_pole');
 gen('big_flag', 'big_flag', 'big_flag_pole');
+gen('gang_call', 'gang_call');
 for (const b of ['complex', 'station', 'merch_tents']) gen(`${b}_blueprint`, `${b}_blueprint`);
 M('block/stage_lift', { parent: 'minecraft:block/cube_bottom_top', textures: { top: 'wotagei:block/stage_lift_top', bottom: 'wotagei:block/stage_lift_side', side: 'wotagei:block/stage_lift_side' } });
 BS('stage_lift', { variants: { '': { model: 'wotagei:block/stage_lift' } } });
@@ -152,6 +161,7 @@ for (const b of ['stage_lift', 'station_sign'])
 const R = (name, data) => out(path.join(D, `recipes/${name}.json`), { category: 'misc', ...data });
 const ing = v => v.startsWith('#') ? { tag: v.slice(1) } : { item: v };
 const shaped = (name, pattern, key, id, count = 1) => R(name, { type: 'minecraft:crafting_shaped', pattern, key: Object.fromEntries(Object.entries(key).map(([k, v]) => [k, ing(v)])), result: count > 1 ? { item: id, count } : { item: id } });
+R('gang_call', { type: 'minecraft:crafting_shapeless', ingredients: [ing('minecraft:paper'), ing('minecraft:black_dye'), ing('minecraft:red_dye')], result: { item: 'wotagei:gang_call' } });
 shaped('cheer_flag', ['SWW', 'SWW', 'S  '], { S: 'minecraft:stick', W: 'minecraft:white_wool' }, 'wotagei:cheer_flag');
 shaped('big_flag', ['SWW', 'SWW', 'SWW'], { S: 'minecraft:bamboo', W: 'minecraft:white_wool' }, 'wotagei:big_flag');
 shaped('stage_lift', ['III', 'PRP'], { I: 'minecraft:iron_ingot', P: 'minecraft:piston', R: 'minecraft:redstone' }, 'wotagei:stage_lift', 3);
@@ -159,6 +169,9 @@ shaped('station_sign', ['WGW', ' S '], { W: 'minecraft:white_concrete', G: 'mine
 
 // ================================================================== 語言
 const L = {
+  'item.wotagei.gang_call': ['厄介幫召集令', '厄介帮召集令', 'Rowdy Crew Call', '厄介軍団召集状'],
+  'tooltip.wotagei.gang_call': ['對地面右鍵: 叫來 6 人的厄介幫（MIX、開圈、衝浪、二踏、孔雀打藝，散場後在場外一起右上左下）', '对地面右键：叫来 6 人的厄介帮（MIX、开圈、冲浪、二踏、孔雀打艺，散场后在场外一起右上左下）', 'Use on the ground to call a 6-person rowdy crew (MIX, circle pit, crowd surf, two-step, kujaku)', '地面に使うと 6 人の厄介軍団が来る（MIX・サークル・ダイブ・ツーステ・孔雀）'],
+  'message.wotagei.gang_called': ['厄介幫「%s」到場了', '厄介帮「%s」到场了', 'The rowdy crew "%s" has arrived', '厄介軍団「%s」が来た'],
   'item.wotagei.cheer_flag': ['應援旗', '应援旗', 'Cheer Flag', '応援フラッグ'],
   'item.wotagei.big_flag': ['大旗', '大旗', 'Giant Flag', '大旗'],
   'item.wotagei.complex_blueprint': ['展演中心設計圖', '展演中心设计图', 'Live Complex Blueprint', 'ライブコンプレックス設計図'],
