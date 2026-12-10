@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wotagei:block/station_sign"
+    },
+    "facing=east": {
+      "model": "wotagei:block/station_sign",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wotagei:block/station_sign",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wotagei:block/station_sign",
+      "y": 270
+    }
+  }
+}

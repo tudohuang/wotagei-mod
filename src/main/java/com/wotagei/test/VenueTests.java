@@ -28,6 +28,17 @@ public class VenueTests {
 		h.pullLever(p(x, y, z));
 	}
 
+	/** 展演中心ホールA 的升降台: 觸發後升 3 格 */
+	@GameTest(template = "complex", timeoutTicks = 200)
+	public static void stageLiftRises(GameTestHelper h) {
+		h.assertBlockPresent(com.wotagei.fan.FanContent.STAGE_LIFT, p(15, 3, 15));
+		com.wotagei.fan.StageLiftBlock.trigger(h.getLevel(), h.absolutePos(p(15, 3, 15)), true);
+		h.succeedWhen(() -> {
+			for (int x = 14; x <= 16; x++) h.assertBlockPresent(com.wotagei.fan.FanContent.STAGE_LIFT, p(x, 6, 15));
+			h.assertBlockNotPresent(com.wotagei.fan.FanContent.STAGE_LIFT, p(15, 3, 15));
+		});
+	}
+
 	@GameTest(template = "venue", timeoutTicks = 100)
 	public static void houseLightsDefaultOn(GameTestHelper h) {
 		h.runAfterDelay(5, () -> {

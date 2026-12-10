@@ -1,0 +1,212 @@
+// v2.7 的素材: 毛巾／旗的布（實體貼圖）、應援旗・大旗、升降台、駅名標、法被・ライブT 的印花、設計圖、配方、語言
+// 用法: node tools/make-props.js
+const fs = require('fs');
+const path = require('path');
+const zlib = require('zlib');
+const { png } = require('./png');
+
+const RES = path.join(__dirname, '../src/main/resources');
+const A = path.join(RES, 'assets/wotagei');
+const D = path.join(RES, 'data/wotagei');
+const out = (file, data) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, typeof data === 'string' || Buffer.isBuffer(data) ? data : JSON.stringify(data, null, 2) + '\n');
+};
+const tex = (rel, w, h, fn) => out(path.join(A, 'textures', rel + '.png'), png(w, h, (x, y) => { const c = fn(x, y); return c.length === 3 ? [...c, 255] : c; }));
+const T = [0, 0, 0, 0];
+const gray = k => [255 * k, 255 * k, 255 * k];
+const W = [255, 255, 255];
+
+/** 讀 RGBA 8-bit PNG（png.js 寫的那種） */
+function readPng(file) {
+  const buf = fs.readFileSync(file);
+  let p = 8, w = 0, h = 0, type = 0;
+  const idat = [];
+  while (p < buf.length) {
+    const len = buf.readUInt32BE(p), kind = buf.toString('ascii', p + 4, p + 8), data = buf.subarray(p + 8, p + 8 + len);
+    if (kind === 'IHDR') { w = data.readUInt32BE(0); h = data.readUInt32BE(4); type = data[9]; if (data[8] !== 8) throw new Error(file + ': bit depth'); }
+    if (kind === 'IDAT') idat.push(data);
+    p += 12 + len;
+  }
+  const bpp = type === 6 ? 4 : type === 2 ? 3 : 0;
+  if (!bpp) throw new Error(file + ': color type ' + type);
+  const raw = zlib.inflateSync(Buffer.concat(idat)), stride = w * bpp, px = Buffer.alloc(w * h * 4);
+  let prev = Buffer.alloc(stride);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (stride + 1)], line = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? line[i - bpp] : 0, b = prev[i], c = i >= bpp ? prev[i - bpp] : 0;
+      const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+      const pred = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][f];
+      line[i] = (line[i] + pred) & 255;
+    }
+    for (let x = 0; x < w; x++) for (let k = 0; k < 4; k++) px[(y * w + x) * 4 + k] = k < bpp ? line[x * bpp + k] : 255;
+    prev = line;
+  }
+  return { w, h, get: (x, y) => [...px.subarray((y * w + x) * 4, (y * w + x) * 4 + 4)] };
+}
+
+// ================================================================== 布（實體貼圖，ClothLayer 用）
+// 毛巾: 底（染色）+ 印花（白，不染色）。u = 長邊
+tex('entity/towel_cloth', 32, 8, (x, y) => (x < 1 || x > 30) ? gray(0.72) : gray(0.9 + 0.1 * ((x + y) % 2)));
+tex('entity/towel_print', 32, 8, (x, y) => {
+  if ((x === 3 || x === 28) && y > 0 && y < 7) return W;                       // 兩端的線
+  if (y >= 2 && y <= 5 && x >= 7 && x <= 24 && (x - 7) % 4 !== 3) {          // 中間的字（示意）
+    const k = (x - 7) % 4, row = y - 2;
+    return (k + row) % 3 !== 2 ? W : T;
+  }
+  return T;
+});
+tex('entity/flag_cloth', 32, 16, (x, y) => (x === 0 ? gray(0.7) : gray(0.92 + 0.08 * ((x * 3 + y) % 2))));
+tex('entity/flag_print', 32, 16, (x, y) => {
+  if (y === 1 || y === 14 || x === 31) return W;
+  const cx = x - 16, cy = y - 7.5, r = Math.hypot(cx, cy), a = Math.atan2(cy, cx);
+  const star = 3.2 + 1.8 * Math.cos(5 * (a + Math.PI / 2));
+  return r < star ? W : T;
+});
+tex('entity/flag_pole', 4, 16, (x) => gray([0.6, 0.85, 0.95, 0.7][x]));
+
+// ================================================================== 物品貼圖
+// 應援旗: 旗面（染色）+ 竿（不染色）
+tex('item/cheer_flag', 16, 16, (x, y) => (x >= 5 && x <= 14 && y >= 2 && y <= 8) ? gray(0.85 + 0.15 * ((x + y) % 2)) : T);
+tex('item/cheer_flag_pole', 16, 16, (x, y) => {
+  if (x === 4 && y >= 1) return gray(0.75 + 0.1 * (y % 2));
+  if (x === 4 && y === 0) return [230, 200, 90];
+  if (y === 5 && x >= 7 && x <= 12) return W;
+  return T;
+});
+tex('item/big_flag', 16, 16, (x, y) => (x >= 4 && x <= 15 && y >= 1 && y <= 10) ? gray(0.85 + 0.15 * ((x * 2 + y) % 2)) : T);
+tex('item/big_flag_pole', 16, 16, (x, y) => {
+  if ((x === 2 || x === 3) && y >= 1) return gray(x === 2 ? 0.85 : 0.65);
+  if ((x === 2 || x === 3) && y === 0) return [230, 200, 90];
+  const cx = x - 9.5, cy = y - 5.5;
+  if (Math.abs(cx) + Math.abs(cy) < 2.6) return W;
+  return T;
+});
+for (const b of ['complex', 'station', 'merch_tents'])
+  fs.copyFileSync(path.join(A, 'textures/item/arena_blueprint.png'), path.join(A, `textures/item/${b}_blueprint.png`));
+
+// ================================================================== 方塊貼圖
+tex('block/stage_lift_top', 16, 16, (x, y) => {
+  if (x === 0 || y === 0 || x === 15 || y === 15) return ((x + y) >> 1) % 2 ? [240, 200, 30] : [30, 30, 30];
+  return gray(0.22 + 0.06 * ((x % 4 === 0 || y % 4 === 0) ? 1 : 0));
+});
+tex('block/stage_lift_side', 16, 16, (x, y) => (y < 2 ? (((x + y) >> 1) % 2 ? [240, 200, 30] : [30, 30, 30]) : gray(0.18 + 0.05 * (x % 3 === 0))));
+tex('block/station_sign', 16, 16, (x, y) => {
+  if (y >= 6 && y <= 9) return y === 6 || y === 9 ? [40, 120, 70] : [250, 250, 250];
+  if (y === 3 && x >= 3 && x <= 12 && x % 3 !== 2) return [40, 40, 40];        // 站名（示意）
+  if (y === 12 && x >= 2 && x <= 13 && x % 2) return [90, 90, 90];
+  return [245, 245, 245];
+});
+tex('block/station_sign_post', 16, 16, (x) => gray(0.55 + 0.1 * (x % 2)));
+
+// ================================================================== 法被・ライブT 的印花（overlay 那層，白色不染色）
+// 盔甲貼圖 64x32: 身體正面 x20..27 y20..31、背面 x32..39 y20..31
+const PATTERNS = {
+  stripes: (u, v) => v % 4 === 1,
+  star: (u, v) => { const cx = u - 3.5, cy = v - 5, r = Math.hypot(cx, cy), a = Math.atan2(cy, cx); return r < 1.6 + 1.2 * Math.cos(5 * (a + Math.PI / 2)); },
+  heart: (u, v) => { const x = (u - 3.5) / 3, y = (5 - v) / 3; return (x * x + y * y - 1) ** 3 - x * x * y * y * y < 0; },
+  bolt: (u, v) => Math.abs(u - (v < 6 ? 5 - v * 0.5 : 6.5 - (v - 6) * 0.5)) < 0.9 && v >= 1 && v <= 10,
+  dots: (u, v) => (u + (v % 4 === 1 ? 0 : 2)) % 4 === 1 && v % 2 === 1,
+  check: (u, v) => ((u >> 1) + (v >> 1)) % 2 === 0,
+  sash: (u, v) => Math.abs(u - v * 0.7) < 1.1,
+};
+for (const mat of ['happi', 'live_tee']) {
+  const base = readPng(path.join(A, `textures/models/armor/${mat}_layer_1_overlay.png`));
+  for (const [name, f] of Object.entries(PATTERNS)) {
+    out(path.join(A, `textures/models/armor/${mat}_layer_1_overlay_${name}.png`), png(base.w, base.h, (x, y) => {
+      const old = base.get(x, y);
+      if (old[3] > 0) return old;
+      for (const fx of [20, 32]) if (x >= fx && x < fx + 8 && y >= 20 && y < 32 && f(x - fx, y - 20)) return [255, 255, 255, 255];
+      return old;
+    }));
+  }
+}
+
+// ================================================================== 模型
+const M = (rel, data) => out(path.join(A, 'models', rel + '.json'), data);
+const BS = (name, data) => out(path.join(A, 'blockstates', name + '.json'), data);
+const gen = (name, ...layers) => M(`item/${name}`, { parent: 'minecraft:item/generated', textures: Object.fromEntries(layers.map((l, i) => [`layer${i}`, `wotagei:item/${l}`])) });
+gen('cheer_flag', 'cheer_flag', 'cheer_flag_pole');
+gen('big_flag', 'big_flag', 'big_flag_pole');
+for (const b of ['complex', 'station', 'merch_tents']) gen(`${b}_blueprint`, `${b}_blueprint`);
+M('block/stage_lift', { parent: 'minecraft:block/cube_bottom_top', textures: { top: 'wotagei:block/stage_lift_top', bottom: 'wotagei:block/stage_lift_side', side: 'wotagei:block/stage_lift_side' } });
+BS('stage_lift', { variants: { '': { model: 'wotagei:block/stage_lift' } } });
+M('block/station_sign', {
+  parent: 'minecraft:block/block',
+  textures: { particle: 'wotagei:block/station_sign', face: 'wotagei:block/station_sign', post: 'wotagei:block/station_sign_post' },
+  elements: [
+    { from: [7, 0, 7], to: [9, 6, 9], faces: Object.fromEntries(['north', 'south', 'east', 'west', 'up', 'down'].map(f => [f, { texture: '#post' }])) },
+    { from: [0, 6, 7.5], to: [16, 15, 8.5], faces: {
+      north: { texture: '#face' }, south: { texture: '#face' },
+      east: { texture: '#post', uv: [0, 0, 1, 9] }, west: { texture: '#post', uv: [0, 0, 1, 9] },
+      up: { texture: '#post', uv: [0, 0, 16, 1] }, down: { texture: '#post', uv: [0, 0, 16, 1] } } },
+  ],
+});
+BS('station_sign', { variants: Object.fromEntries(['north', 'east', 'south', 'west'].map((f, i) => [`facing=${f}`, i ? { model: 'wotagei:block/station_sign', y: i * 90 } : { model: 'wotagei:block/station_sign' }])) });
+for (const b of ['stage_lift', 'station_sign']) M(`item/${b}`, { parent: `wotagei:block/${b}` });
+
+// ================================================================== 資料
+for (const b of ['stage_lift', 'station_sign'])
+  out(path.join(D, `loot_tables/blocks/${b}.json`), { type: 'minecraft:block', pools: [{ rolls: 1, entries: [{ type: 'minecraft:item', name: `wotagei:${b}` }], conditions: [{ condition: 'minecraft:survives_explosion' }] }] });
+const R = (name, data) => out(path.join(D, `recipes/${name}.json`), { category: 'misc', ...data });
+const ing = v => v.startsWith('#') ? { tag: v.slice(1) } : { item: v };
+const shaped = (name, pattern, key, id, count = 1) => R(name, { type: 'minecraft:crafting_shaped', pattern, key: Object.fromEntries(Object.entries(key).map(([k, v]) => [k, ing(v)])), result: count > 1 ? { item: id, count } : { item: id } });
+shaped('cheer_flag', ['SWW', 'SWW', 'S  '], { S: 'minecraft:stick', W: 'minecraft:white_wool' }, 'wotagei:cheer_flag');
+shaped('big_flag', ['SWW', 'SWW', 'SWW'], { S: 'minecraft:bamboo', W: 'minecraft:white_wool' }, 'wotagei:big_flag');
+shaped('stage_lift', ['III', 'PRP'], { I: 'minecraft:iron_ingot', P: 'minecraft:piston', R: 'minecraft:redstone' }, 'wotagei:stage_lift', 3);
+shaped('station_sign', ['WGW', ' S '], { W: 'minecraft:white_concrete', G: 'minecraft:green_dye', S: 'minecraft:iron_bars' }, 'wotagei:station_sign');
+
+// ================================================================== 語言
+const L = {
+  'item.wotagei.cheer_flag': ['應援旗', '应援旗', 'Cheer Flag', '応援フラッグ'],
+  'item.wotagei.big_flag': ['大旗', '大旗', 'Giant Flag', '大旗'],
+  'item.wotagei.complex_blueprint': ['展演中心設計圖', '展演中心设计图', 'Live Complex Blueprint', 'ライブコンプレックス設計図'],
+  'item.wotagei.station_blueprint': ['車站設計圖', '车站设计图', 'Station Blueprint', '駅の設計図'],
+  'item.wotagei.merch_tents_blueprint': ['物販帳篷區設計圖', '物贩帐篷区设计图', 'Merch Tents Blueprint', '物販テント設計図'],
+  'block.wotagei.stage_lift': ['升降台（セリ）', '升降台（セリ）', 'Stage Lift', 'セリ（昇降台）'],
+  'block.wotagei.station_sign': ['駅名標（月台）', '站名牌（月台）', 'Station Sign (Platform)', '駅名標'],
+  'tooltip.wotagei.cheer_flag': ['按住右鍵舉高揮動；可以染色', '按住右键举高挥动；可以染色', 'Hold right-click to wave it; dyeable', '右クリック長押しで振る。染色できる'],
+  'tooltip.wotagei.big_flag': ['好幾格高的大旗，按住右鍵揮動；可以染色', '好几格高的大旗，按住右键挥动；可以染色', 'A flag several blocks tall. Hold right-click to wave; dyeable', '何ブロックもある大旗。右クリック長押しで振る。染色できる'],
+  'tooltip.wotagei.blueprint_complex': ['兩個廳（ホールA／B）+ 共用ロビー。兩廳各有演出卓，可以各開一場', '两个厅（ホールA／B）+ 共用大厅。两厅各有演出台，可以各开一场', 'Two halls (A/B) and a shared lobby, each hall with its own show console', 'ホールA・Bと共用ロビー。ホールごとに演出卓がある'],
+  'tooltip.wotagei.blueprint_station': ['車站: 散場後ヲタ會走來月台排隊，一班車載 12 人', '车站：散场后ヲタ会走来月台排队，一班车载 12 人', 'Station: after the show, fans queue on the platform; each train takes 12', '駅: 終演後ヲタがホームに並ぶ。1 本に 12 人まで'],
+  'tooltip.wotagei.blueprint_merch_tents': ['四頂物販帳篷 + 蛇行排隊柵欄', '四顶物贩帐篷 + 蛇形排队栏杆', 'Four merch tents and a snaking queue', '物販テント 4 張と蛇行待機列'],
+  'tooltip.wotagei.design': ['蹲下右鍵: 自己設計（底色、圖案、背後的字）', '蹲下右键：自己设计（底色、图案、背后的字）', 'Sneak + right-click to design (color, print, back text)', 'しゃがみ右クリックでデザイン（色・柄・背中の文字）'],
+  'title.wotagei.towel': ['タオル回せ！', '甩毛巾！', 'Towels up!', 'タオル回せ！'],
+  'title.wotagei.towel_sub': ['拿著毛巾按住右鍵轉起來', '拿着毛巾按住右键转起来', 'Hold right-click with a towel to spin it', 'タオルを持って右クリック長押し'],
+  'message.wotagei.train_full': ['電車來了！%s 人上車，還有 %s 人在等下一班', '电车来了！%s 人上车，还有 %s 人在等下一班', 'Train arrived! %s boarded, %s still waiting', '電車が来た！%s 人乗車、あと %s 人が次を待っている'],
+  'message.wotagei.train_left': ['電車來了！%s 人上車，月台清空了', '电车来了！%s 人上车，月台清空了', 'Train arrived! %s boarded, platform clear', '電車が来た！%s 人乗車、ホームが空いた'],
+  'message.wotagei.station_queue': ['月台上有 %s 人在等車（每 30 秒一班）', '月台上有 %s 人在等车（每 30 秒一班）', '%s waiting on the platform (a train every 30 s)', 'ホームで %s 人が待っている（30 秒ごとに 1 本）'],
+  'message.wotagei.doutan': ['ヲタ：「同担だ！」', 'ヲタ：「同担だ！」', 'Fan: "Same oshi!"', 'ヲタ：「同担だ！」'],
+  'design.wotagei.title': ['自作デザイン', '自制设计', 'Custom Design', '自作デザイン'],
+  'design.wotagei.color': ['底色', '底色', 'Base color', 'ベース色'],
+  'design.wotagei.pattern': ['圖案：', '图案：', 'Print: ', '柄：'],
+  'design.wotagei.text': ['背後的字', '背后的字', 'Back text', '背中の文字'],
+  'design.wotagei.text_color': ['字的顏色', '字的颜色', 'Text color', '文字色'],
+  'design.wotagei.save': ['完成', '完成', 'Done', '完成'],
+  'design.wotagei.pattern.plain': ['無', '无', 'None', 'なし'],
+  'design.wotagei.pattern.stripes': ['橫條', '横条', 'Stripes', 'ボーダー'],
+  'design.wotagei.pattern.star': ['星星', '星星', 'Star', '星'],
+  'design.wotagei.pattern.heart': ['愛心', '爱心', 'Heart', 'ハート'],
+  'design.wotagei.pattern.bolt': ['閃電', '闪电', 'Bolt', 'イナズマ'],
+  'design.wotagei.pattern.dots': ['點點', '点点', 'Dots', 'ドット'],
+  'design.wotagei.pattern.check': ['市松', '方格', 'Checker', '市松'],
+  'design.wotagei.pattern.sash': ['斜背帶', '斜背带', 'Sash', 'タスキ'],
+  'subtitles.wotagei.wota.call': ['ヲタ：喊 MIX', 'ヲタ：喊 MIX', 'Fan chants', 'ヲタ：MIX'],
+  'subtitles.wotagei.wota.idle': ['ヲタ：自言自語', 'ヲタ：自言自语', 'Fan mutters', 'ヲタ：独り言'],
+  'subtitles.wotagei.wota.hurt': ['ヲタ：受傷', 'ヲタ：受伤', 'Fan hurts', 'ヲタ：痛い'],
+  'subtitles.wotagei.wota.death': ['ヲタ：倒下', 'ヲタ：倒下', 'Fan dies', 'ヲタ：倒れる'],
+  'subtitles.wotagei.wota.doutan': ['ヲタ：同担だ！', 'ヲタ：同担だ！', 'Fan: same oshi!', 'ヲタ：同担だ！'],
+  'subtitles.wotagei.wota.yes': ['ヲタ：謝謝', 'ヲタ：谢谢', 'Fan thanks you', 'ヲタ：ありがとう'],
+  'subtitles.wotagei.wota.towel': ['ヲタ：タオル回せ！', 'ヲタ：甩毛巾！', 'Fan: towels up!', 'ヲタ：タオル回せ！'],
+};
+const FILES = { zh_tw: 0, zh_hk: 0, en_us: 2, ja_jp: 3 };
+const ZH_CN = 1; // 保留: 沒有 zh_cn.json
+for (const [f, i] of Object.entries(FILES)) {
+  const file = path.join(A, 'lang', f + '.json');
+  const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+  for (const [k, v] of Object.entries(L)) j[k] = v[i];
+  out(file, JSON.stringify(j, null, 2) + '\n');
+}
+void ZH_CN;
+console.log('ok');

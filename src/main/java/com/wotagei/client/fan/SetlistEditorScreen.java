@@ -174,12 +174,13 @@ public class SetlistEditorScreen extends Screen {
 			addRenderableWidget(btn(cueUo ? Component.literal("UO ✔") : Component.literal("UO ✘"), ax + 9 * 17 + 2, cy, 40, 16, () -> { cueUo = !cueUo; build(); }));
 			cy += 18;
 			String[][] fx = {{"burst", "", "銀テ"}, {"rain", "", "銀テ雨"}, {"pyro", "", "炎"}, {"spark", "", "冷焰火"}, {"fog", "on", "煙 ON"}, {"fog", "off", "煙 OFF"},
-					{"light", "on", "照明 ON"}, {"light", "off", "照明 OFF"}};
+					{"light", "on", "照明 ON"}, {"light", "off", "照明 OFF"},
+					{"towel", "on", "毛巾 ON"}, {"towel", "off", "毛巾 OFF"}, {"lift", "on", "升降台 ↑"}, {"lift", "off", "升降台 ↓"}};
 			for (int i = 0; i < fx.length; i++) {
 				String[] f = fx[i];
 				addRenderableWidget(btn(Component.literal(f[2]), R + (i % 4) * 62, cy + (i / 4) * 18, 60, 16, () -> addCue(f[0], f[1])));
 			}
-			cy += 36;
+			cy += 54;
 			EditBox lyric = box(R, cy + 1, rw - 66, chorusText, 80, t("chorus_hint", "合唱時畫面上的歌詞（選填）"));
 			lyric.setResponder(v -> chorusText = v);
 			addRenderableWidget(btn(t("chorus", "＋合唱"), R + rw - 62, cy, 62, 16, () -> addCue("chorus", chorusText.replaceAll("[#\\r\\n]", " ").trim())));
@@ -335,6 +336,8 @@ public class SetlistEditorScreen extends Screen {
 			case "burst" -> Component.literal("銀テ");
 			case "rain" -> Component.literal("銀テ雨");
 			case "spark" -> Component.literal("冷焰火");
+			case "towel" -> Component.literal("毛巾 " + c.arg().toUpperCase());
+			case "lift" -> Component.literal("on".equals(c.arg()) ? "升降台 ↑" : "升降台 ↓");
 			case "chorus" -> t("chorus", "＋合唱").copy().append(" " + c.arg());
 			case "pyro" -> Component.literal("炎");
 			case "fog" -> Component.literal("煙 " + c.arg().toUpperCase());

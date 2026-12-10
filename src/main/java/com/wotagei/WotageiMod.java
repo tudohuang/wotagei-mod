@@ -103,6 +103,7 @@ public class WotageiMod {
 		WotaNetwork.init();
 		com.wotagei.live.LiveContent.init(modBus);
 		com.wotagei.fan.FanContent.init(modBus);
+		WotaSounds.init();
 
 		Reg.on(Registries.CREATIVE_MODE_TAB, () -> Reg.register(Registries.CREATIVE_MODE_TAB, "main", CreativeModeTab.builder()
 				.title(Component.translatable("itemGroup.wotagei"))

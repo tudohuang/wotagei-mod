@@ -55,7 +55,8 @@ public final class FanContent {
 	public static BlockEntityType<FlowerStandBlockEntity> FLOWER_STAND_BE;
 	public static BlockEntityType<OshiShelfBlockEntity> OSHI_SHELF_BE;
 
-	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS;
+	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT;
+	public static Block STAGE_LIFT, STATION_SIGN;
 	public static SimpleParticleType CONFETTI, FOG;
 
 	private static final List<Block> BLOCK_ITEMS = new ArrayList<>();
@@ -98,6 +99,8 @@ public final class FanContent {
 			WAIT_AREA = block("wait_area", new WaitAreaBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(0.2f).sound(SoundType.WOOL).noOcclusion()));
 			BUS_STOP = block("bus_stop", new BusStopBlock(machine()));
 			CAPSULE_BED = block("capsule_bed", new CapsuleBedBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(1.5f).sound(SoundType.WOOL).noOcclusion()));
+			STAGE_LIFT = block("stage_lift", new StageLiftBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(2f, 6f).sound(SoundType.METAL)));
+			STATION_SIGN = block("station_sign", new StationSignBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(1.5f).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 8)));
 			CHEKI_BOOTH = block("cheki_booth", new ChekiBoothBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).strength(2f).sound(SoundType.WOOD).noOcclusion()));
 		});
 		Reg.on(Registries.BLOCK_ENTITY_TYPE, () -> {
@@ -118,6 +121,8 @@ public final class FanContent {
 			OSHI_TOWEL = item("oshi_towel", new TowelItem(new Item.Properties().stacksTo(1)));
 			HAPPI = item("happi", new FanArmorItem(FanArmorItem.HAPPI, 0xE83A7A, new Item.Properties()));
 			LIVE_TEE = item("live_tee", new FanArmorItem(FanArmorItem.LIVE_TEE, 0x2A2A34, new Item.Properties()));
+			CHEER_FLAG = item("cheer_flag", new FlagItem(1.3f, 0.7f, 0.45f, 0xE83A7A, new Item.Properties().stacksTo(1)));
+			BIG_FLAG = item("big_flag", new FlagItem(4.2f, 2.2f, 1.5f, 0x3AC8E8, new Item.Properties().stacksTo(1)));
 			BINOCULARS = item("binoculars", new BinocularsItem(new Item.Properties().stacksTo(1)));
 			CHEKI_ITEM = item("cheki", new ChekiItem(new Item.Properties().stacksTo(1)));
 			TAPE_ALBUM = item("tape_album", new TapeAlbumItem(new Item.Properties().stacksTo(1)));
@@ -127,6 +132,9 @@ public final class FanContent {
 			SETLIST = item("setlist", new SetlistItem(new Item.Properties().stacksTo(1)));
 			DOME_BLUEPRINT = item("dome_blueprint", new VenueBlueprintItem("dome", 17, new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			ARENA_BLUEPRINT = item("arena_blueprint", new VenueBlueprintItem("arena", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+			COMPLEX_BLUEPRINT = item("complex_blueprint", new VenueBlueprintItem("complex", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+			STATION_BLUEPRINT = item("station_blueprint", new VenueBlueprintItem("station", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+			MERCH_TENTS_BLUEPRINT = item("merch_tents_blueprint", new VenueBlueprintItem("merch_tents", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			OUTDOOR_BLUEPRINT = item("outdoor_blueprint", new VenueBlueprintItem("outdoor", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 		});
 		Reg.on(Registries.MOB_EFFECT, () -> EXPEDITION_FATIGUE = Reg.register(Registries.MOB_EFFECT, "expedition_fatigue", new ExpeditionFatigueEffect()));

@@ -24,6 +24,12 @@ public abstract class ItemInHandLayerMixin {
 	@Unique
 	private static final DanceMotion.Pose wotagei$pose = new DanceMotion.Pose();
 
+	/** 毛巾和旗由 ClothLayer 畫成會動的布 */
+	@Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
+	private void wotagei$cloth(LivingEntity entity, ItemStack stack, ItemDisplayContext ctx, HumanoidArm arm, PoseStack poseStack, MultiBufferSource buffers, int light, CallbackInfo ci) {
+		if (com.wotagei.client.fan.ClothLayer.handles(stack)) ci.cancel();
+	}
+
 	@Inject(method = "renderArmWithItem", at = @At(value = "INVOKE",
 			target = "Lnet/minecraft/client/model/ArmedModel;translateToHand(Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;)V",
 			shift = At.Shift.AFTER))

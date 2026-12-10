@@ -33,8 +33,22 @@ public final class DanceMotion {
 		this.frames = frames;
 	}
 
-	/** 動作檔不在就回傳 null */
+	/** 玩家自己放的動作檔: <遊戲資料夾>/wotagei/motions/<名字>.json（同名會蓋掉內建的） */
+	public static java.nio.file.Path userDir() {
+		return net.minecraftforge.fml.loading.FMLPaths.GAMEDIR.get().resolve("wotagei").resolve("motions");
+	}
+
+	/** 動作檔不在就回傳 null；格式錯的自訂檔也回傳 null（記在 log） */
 	public static DanceMotion loadOptional(String name) {
+		java.nio.file.Path user = userDir().resolve(name + ".json");
+		if (java.nio.file.Files.isRegularFile(user)) {
+			try (InputStream in = java.nio.file.Files.newInputStream(user)) {
+				return read(name, user.toString(), in);
+			} catch (Exception e) {
+				System.err.println("[wotagei] bad motion file " + user + ": " + e);
+				return null;
+			}
+		}
 		if (DanceMotion.class.getResource("/assets/" + WotageiMod.MOD_ID + "/motions/" + name + ".json") == null) return null;
 		return load(name);
 	}
@@ -43,6 +57,14 @@ public final class DanceMotion {
 		String path = "/assets/" + WotageiMod.MOD_ID + "/motions/" + name + ".json";
 		try (InputStream in = DanceMotion.class.getResourceAsStream(path)) {
 			if (in == null) throw new IllegalStateException("missing " + path);
+			return read(name, path, in);
+		} catch (Exception e) {
+			throw new RuntimeException("Failed to load dance motion " + name, e);
+		}
+	}
+
+	private static DanceMotion read(String name, String path, InputStream in) {
+		{
 			JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
 			JsonArray arr = root.getAsJsonArray("frames");
 			float[][] frames = new float[arr.size()][];
@@ -53,8 +75,6 @@ public final class DanceMotion {
 				for (int j = 0; j < f.size(); j++) frames[i][j] = f.get(j).getAsFloat();
 			}
 			return new DanceMotion(name, root.get("fps").getAsFloat(), root.has("bpm") ? root.get("bpm").getAsFloat() : 0f, frames);
-		} catch (Exception e) {
-			throw new RuntimeException("Failed to load dance motion " + name, e);
 		}
 	}
 

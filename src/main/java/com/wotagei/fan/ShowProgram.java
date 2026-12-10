@@ -105,6 +105,8 @@ public final class ShowProgram {
 		device("pyro", "炎・co2", "炎", "火焰", "火", "co2", "pyro", "fire");
 		device("burst", "銀テ・紙吹雪", "銀テ", "紙吹雪", "彩帶", "彩带", "burst", "confetti");
 		device("rain", "銀テ雨", "彩帶雨", "彩带雨", "tape_rain", "taperain");
+		device("towel", "タオル回し", "甩毛巾", "毛巾", "タオル", "towel");
+		device("lift", "升降台", "セリ", "lift");
 		device("spark", "冷焰火", "冷煙火", "コールドスパーク", "スパーク", "spark");
 	}
 
@@ -196,6 +198,8 @@ public final class ShowProgram {
 					case "rain" -> "銀テ雨";
 					case "spark" -> "冷焰火";
 					case "chorus" -> ("合唱 " + c.arg()).trim();
+					case "towel" -> "毛巾 " + c.arg().toUpperCase(Locale.ROOT);
+					case "lift" -> "升降台 " + c.arg().toUpperCase(Locale.ROOT);
 					default -> null;
 				};
 				if (what != null) b.append("  ").append(fmt(c.atMs())).append(' ').append(what).append('\n');
@@ -338,7 +342,7 @@ public final class ShowProgram {
 			}
 			int m = move(t);
 			if (m >= 0) { step.cues.add(new Cue(at, "move", Integer.toString(m))); continue; }
-			errors.add(ln + ": 看不懂「" + t + "」（可以寫顏色、UO、招式、照明ON/OFF、炎、煙ON/OFF、銀テ、客席照明ON/OFF）");
+			errors.add(ln + ": 看不懂「" + t + "」（可以寫顏色、UO、招式、照明ON/OFF、炎、煙ON/OFF、銀テ、客席照明ON/OFF、毛巾ON/OFF、升降台ON/OFF）");
 		}
 	}
 

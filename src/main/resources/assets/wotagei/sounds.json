@@ -1,0 +1,95 @@
+{
+  "wota.call": {
+    "subtitle": "subtitles.wotagei.wota.call",
+    "sounds": [
+      "wotagei:wota/call_cyber_a",
+      "wotagei:wota/call_cyber_b",
+      "wotagei:wota/call_diver_a",
+      "wotagei:wota/call_diver_b",
+      "wotagei:wota/call_fiber_a",
+      "wotagei:wota/call_fiber_b",
+      "wotagei:wota/call_fire_a",
+      "wotagei:wota/call_fire_b",
+      "wotagei:wota/call_fuffu_a",
+      "wotagei:wota/call_fuffu_b",
+      "wotagei:wota/call_haihai_a",
+      "wotagei:wota/call_haihai_b",
+      "wotagei:wota/call_hai_a",
+      "wotagei:wota/call_hai_b",
+      "wotagei:wota/call_jaja_a",
+      "wotagei:wota/call_jaja_b",
+      "wotagei:wota/call_oi_a",
+      "wotagei:wota/call_oi_b",
+      "wotagei:wota/call_seeno_a",
+      "wotagei:wota/call_seeno_b",
+      "wotagei:wota/call_tiger_a",
+      "wotagei:wota/call_tiger_b",
+      "wotagei:wota/call_uryaoi_a",
+      "wotagei:wota/call_uryaoi_b",
+      "wotagei:wota/call_viber_a",
+      "wotagei:wota/call_viber_b"
+    ]
+  },
+  "wota.idle": {
+    "subtitle": "subtitles.wotagei.wota.idle",
+    "sounds": [
+      "wotagei:wota/idle_buppan_a",
+      "wotagei:wota/idle_buppan_b",
+      "wotagei:wota/idle_genba_a",
+      "wotagei:wota/idle_genba_b",
+      "wotagei:wota/idle_saikou_a",
+      "wotagei:wota/idle_saikou_b",
+      "wotagei:wota/idle_ticket_a",
+      "wotagei:wota/idle_ticket_b",
+      "wotagei:wota/idle_toutoi_a",
+      "wotagei:wota/idle_toutoi_b",
+      "wotagei:wota/idle_uoo_a",
+      "wotagei:wota/idle_uoo_b",
+      "wotagei:wota/idle_yabai_a",
+      "wotagei:wota/idle_yabai_b"
+    ]
+  },
+  "wota.hurt": {
+    "subtitle": "subtitles.wotagei.wota.hurt",
+    "sounds": [
+      "wotagei:wota/hurt_1_a",
+      "wotagei:wota/hurt_1_b",
+      "wotagei:wota/hurt_2_a",
+      "wotagei:wota/hurt_2_b"
+    ]
+  },
+  "wota.death": {
+    "subtitle": "subtitles.wotagei.wota.death",
+    "sounds": [
+      "wotagei:wota/death_1_a",
+      "wotagei:wota/death_1_b"
+    ]
+  },
+  "wota.doutan": {
+    "subtitle": "subtitles.wotagei.wota.doutan",
+    "sounds": [
+      "wotagei:wota/doutan_1_a",
+      "wotagei:wota/doutan_1_b",
+      "wotagei:wota/doutan_2_a",
+      "wotagei:wota/doutan_2_b"
+    ]
+  },
+  "wota.yes": {
+    "subtitle": "subtitles.wotagei.wota.yes",
+    "sounds": [
+      "wotagei:wota/yes_1_a",
+      "wotagei:wota/yes_1_b",
+      "wotagei:wota/yes_2_a",
+      "wotagei:wota/yes_2_b"
+    ]
+  },
+  "wota.towel": {
+    "subtitle": "subtitles.wotagei.wota.towel",
+    "sounds": [
+      "wotagei:wota/towel_1_a",
+      "wotagei:wota/towel_1_b",
+      "wotagei:wota/towel_2_a",
+      "wotagei:wota/towel_2_b"
+    ]
+  }
+}

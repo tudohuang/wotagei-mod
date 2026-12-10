@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "wotagei:item/cheer_flag",
+    "layer1": "wotagei:item/cheer_flag_pole"
+  }
+}

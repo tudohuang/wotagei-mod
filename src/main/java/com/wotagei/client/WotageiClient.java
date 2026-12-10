@@ -131,7 +131,7 @@ public final class WotageiClient {
 	private static int propMove(LivingEntity e) {
 		if (!e.isUsingItem()) return -1;
 		var item = e.getUseItem().getItem();
-		if (item instanceof com.wotagei.fan.UchiwaItem) return WotaMoves.UCHIWA_RAISE;
+		if (item instanceof com.wotagei.fan.UchiwaItem || item instanceof com.wotagei.fan.FlagItem) return WotaMoves.UCHIWA_RAISE;
 		if (item instanceof com.wotagei.fan.TowelItem) return e.isShiftKeyDown() ? WotaMoves.TOWEL_BACK : WotaMoves.TOWEL_SPIN;   // 蹲下按住 = 背影照拉開毛巾
 		return -1;
 	}

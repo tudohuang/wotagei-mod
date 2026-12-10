@@ -56,7 +56,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 	private boolean equipped;
 
 	// ---- 進場・退場・場外（演出卓的節目單控制）
-	public static final int OUT_NONE = 0, OUT_QUEUED = 1, OUT_ENTERING = 2, OUT_LEAVING = 3, OUT_OUTSIDE = 4;
+	public static final int OUT_NONE = 0, OUT_QUEUED = 1, OUT_ENTERING = 2, OUT_LEAVING = 3, OUT_OUTSIDE = 4, OUT_TO_STATION = 5, OUT_PLATFORM = 6;
 	public int entry = OUT_NONE;
 	/** 整理番號；回到的「家」（開場時站的位置）；場外要去的位置；從什麼時候開始走（tick）、最晚走到的時間 */
 	public int ticket;
@@ -65,6 +65,9 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 	int pathFails;
 	/** 場外拍背影照用哪個姿勢 */
 	public int photoPose = -1;
+	/** 散場後要去的車站月台（null = 附近沒有車站）；全場タオル回し前手上拿的東西 */
+	public BlockPos stationSpot;
+	public net.minecraft.world.item.ItemStack savedHand;
 	private long lastSnatch = -10000, lastChatter = -10000, reportedUntil = -1;
 	private int snatched;
 	/** 厄介脫序（打禁止動作）到哪個 tick；擋視線最後一次的 tick */
@@ -171,6 +174,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		// 結構裡放的ヲタ沒有經過 finalizeSpawn: 第一次 tick 補拿螢光棒
 		if (!equipped) { equipped = true; if (getMainHandItem().isEmpty()) equipGlow(getRandom(), level().getGameTime()); }
 		if (tickCount % 20 == 0 && zone == null && getTarget() == null) zone = currentZone();
+		if ((tickCount + getId()) % 100 == 0) greetDoutan();
 		// 看台上沒在跳、沒在走 → 坐著
 		boolean seat = zone != null && zone.startsWith("s") && !isDancing() && getNavigation().isDone()
 				&& level().getBlockState(blockPosition()).getBlock() instanceof com.wotagei.fan.ArenaSeatBlock;
@@ -481,7 +485,27 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 					if (photo && mob.photoPose >= 0) {
 						if (mob.danceMove() != mob.photoPose) mob.startDance(mob.photoPose, now);
 					} else if (mob.danceMove() == WotaMoves.BACK_POSE || mob.danceMove() == WotaMoves.TOWEL_BACK) mob.stopDance();
-					if (show == null || (show.auto == 0 && now > show.returnAt)) {
+					if (!photo && mob.stationSpot != null && show != null && now > show.photoUntil) {
+						// 拍完照: 走去車站搭車
+						if (mob.isDancing()) mob.stopDance();
+						mob.entry = OUT_TO_STATION;
+						mob.entryWait = now + mob.getRandom().nextInt(200);
+						mob.entryDeadline = now + 1200 + mob.getRandom().nextInt(400);
+					} else if (show == null || (show.auto == 0 && now > show.returnAt)) {
+						mob.entry = OUT_ENTERING;
+						mob.entryDeadline = now + 600 + mob.getRandom().nextInt(400);
+					}
+				}
+				case OUT_TO_STATION -> {
+					if (now < mob.entryWait) return;
+					if (mob.stationSpot == null) { mob.entry = OUT_OUTSIDE; return; }
+					walk(mob.stationSpot, OUT_PLATFORM);
+				}
+				case OUT_PLATFORM -> {
+					// 月台上等車（StationSignBlock 每 30 秒來一班，一班載 12 人）
+					mob.getNavigation().stop();
+					if (show == null || (show.auto == 0 && now > show.returnAt + 2400)) {
+						mob.stationSpot = null;
 						mob.entry = OUT_ENTERING;
 						mob.entryDeadline = now + 600 + mob.getRandom().nextInt(400);
 					}
@@ -489,6 +513,34 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 				default -> {}
 			}
 		}
+	}
+
+	/** 附近的玩家穿著和自己推し色（手上螢光棒的顏色）接近的法被・ライブT → 「同担だ！」 */
+	private long lastGreet;
+
+	private void greetDoutan() {
+		if (!(getMainHandItem().getItem() instanceof GlowstickItem g)) return;
+		long now = level().getGameTime();
+		if (now - lastGreet < 2400) return;
+		net.minecraft.world.entity.player.Player p = level().getNearestPlayer(this, 5);
+		if (p == null) return;
+		var chest = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
+		if (!(chest.getItem() instanceof com.wotagei.fan.FanArmorItem armor)) return;
+		int a = armor.getColor(chest), b = g.getColor();
+		int dr = ((a >> 16) & 255) - ((b >> 16) & 255), dg = ((a >> 8) & 255) - ((b >> 8) & 255), db = (a & 255) - (b & 255);
+		if (dr * dr + dg * dg + db * db > 90 * 90) return;
+		lastGreet = now;
+		getLookControl().setLookAt(p);
+		level().playSound(null, blockPosition(), WotaSounds.DOUTAN, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, getVoicePitch());
+		((net.minecraft.server.level.ServerLevel) level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, getX(), getY() + 2.2, getZ(), 3, 0.3, 0.2, 0.3, 0);
+		p.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.wotagei.doutan").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE), true);
+	}
+
+	/** 坐上電車 = 回家（下一場再來） */
+	public void boardTrain() {
+		stationSpot = null;
+		entry = OUT_NONE;
+		if (home != null) teleportTo(home.getX() + 0.5, home.getY(), home.getZ() + 0.5);
 	}
 
 	/** 跑出自己的區（被推、追東西）→ 走回區裡最近的空位；找不到就放棄這個區 */
@@ -765,7 +817,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 				// MC 中: 停下來聽
 				if (mob.isDancing()) mob.stopDance();
 			} else {
-				int move = mob.kind() == CASUAL ? WotaMoves.PENLIGHT : show.move;
+				int move = show.towel ? WotaMoves.TOWEL_SPIN : mob.kind() == CASUAL ? WotaMoves.PENLIGHT : show.move;
 				if (mob.danceMove() != move || mob.entityData.get(DATA_START) != show.start) mob.startDance(move, show.start);
 			}
 		}
@@ -1106,7 +1158,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 			if (!player.getInventory().add(extra)) player.drop(extra, false);
 		}
 		player.displayClientMessage(net.minecraft.network.chat.Component.translatable(plushie ? "message.wotagei.trade_plushie" : "message.wotagei.trade_done", got.getHoverName()).withStyle(net.minecraft.ChatFormatting.AQUA), false);
-		level().playSound(null, blockPosition(), SoundEvents.VILLAGER_YES, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, getVoicePitch());
+		level().playSound(null, blockPosition(), WotaSounds.YES, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, getVoicePitch());
 		return net.minecraft.world.InteractionResult.CONSUME;
 	}
 
@@ -1168,30 +1220,30 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		if (getRandom().nextInt(4) == 0) spawnAtLocation(new ItemStack(WotageiMod.UO, 1 + getRandom().nextInt(2)));
 	}
 
-	// ---- 聲音: 跳舞時會「ハイ！」（村民歡呼聲）
+	// ---- 聲音: 跳舞時喊 MIX（ハイ！タイガー！…），平常自言自語
 
 	@Override
 	protected SoundEvent getAmbientSound() {
-		return isDancing() ? SoundEvents.VILLAGER_CELEBRATE : SoundEvents.VILLAGER_AMBIENT;
+		return isDancing() ? WotaSounds.CALL : WotaSounds.IDLE;
 	}
 
 	@Override
 	public int getAmbientSoundInterval() {
-		return isDancing() ? 40 : 160;
+		return isDancing() ? 50 : 400;
 	}
 
 	@Override
 	public float getVoicePitch() {
-		return 1.25f + (getRandom().nextFloat() - 0.5f) * 0.2f;
+		return 1f + (getRandom().nextFloat() - 0.5f) * 0.16f;
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource source) {
-		return SoundEvents.VILLAGER_HURT;
+		return WotaSounds.HURT;
 	}
 
 	@Override
 	protected SoundEvent getDeathSound() {
-		return SoundEvents.VILLAGER_DEATH;
+		return WotaSounds.DEATH;
 	}
 }

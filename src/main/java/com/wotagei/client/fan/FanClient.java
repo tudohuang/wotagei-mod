@@ -91,12 +91,15 @@ public final class FanClient {
 		modBus.addListener((EntityRenderersEvent.AddLayers e) -> {
 			for (String skin : e.getSkins()) {
 				LivingEntityRenderer r = e.getSkin(skin);
-				if (r instanceof PlayerRenderer pr) pr.addLayer(new ItaBagLayer(pr));
+				if (r instanceof PlayerRenderer pr) {
+					pr.addLayer(new ItaBagLayer(pr));
+					pr.addLayer(new ClothLayer(pr));
+				}
 			}
 		});
 		modBus.addListener((RegisterColorHandlersEvent.Item e) -> e.register((stack, tint) ->
 						tint == 0 && stack.getItem() instanceof DyeableLeatherItem d ? 0xFF000000 | d.getColor(stack) : -1,
-				FanContent.UCHIWA, FanContent.OSHI_TOWEL, FanContent.HAPPI, FanContent.LIVE_TEE));
+				FanContent.UCHIWA, FanContent.OSHI_TOWEL, FanContent.HAPPI, FanContent.LIVE_TEE, FanContent.CHEER_FLAG, FanContent.BIG_FLAG));
 		modBus.addListener((RegisterColorHandlersEvent.Block e) -> e.register((state, level, pos, tint) -> {
 			if (tint != 0) return -1;
 			if (level != null && pos != null && level.getBlockEntity(pos) instanceof FlowerStandBlockEntity be) return be.color();
@@ -157,6 +160,7 @@ public final class FanClient {
 
 		FanHooks.openUchiwa = hand -> Minecraft.getInstance().setScreen(new UchiwaScreen(hand));
 		FanHooks.openSetlist = hand -> Minecraft.getInstance().setScreen(new SetlistEditorScreen(hand));
+		FanHooks.openDesign = hand -> Minecraft.getInstance().setScreen(new DesignScreen(hand));
 		FanHooks.openFlowerStand = pos -> Minecraft.getInstance().setScreen(new FlowerStandScreen(pos));
 		FanHooks.openCallChart = pos -> Minecraft.getInstance().setScreen(new CallChartScreen(pos));
 		FanHooks.openTradeBoard = pos -> Minecraft.getInstance().setScreen(new TradeScreen(pos));

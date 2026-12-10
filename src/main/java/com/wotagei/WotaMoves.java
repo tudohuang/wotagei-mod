@@ -10,10 +10,29 @@ import org.joml.Vector3f;
  */
 public final class WotaMoves {
 	/** 招式順序（蹲下+右鍵 依序切換）。新增招式: 把動作檔放進 motions 資料夾，名字加在這裡，lang 加 move.wotagei.<名字> */
-	private static final String[] NAMES = {"romance", "thunder_snake", "oad", "muramasa", "amaterasu", "two_step", "mocap",
+	private static final String[] BUILTIN = {"romance", "thunder_snake", "oad", "muramasa", "amaterasu", "two_step", "mocap",
 			"penlight", "kecha", "circle_pit", "mosh", "lift", "dive",
 			"uo_guruguru", "kujaku_raise", "rail_lean", "uchiwa_raise", "towel_spin", "back_pose", "towel_back"};
+	/** 內建招式數；之後是玩家放在 <遊戲資料夾>/wotagei/motions/ 的自訂動作檔（依檔名排序） */
+	public static final int BUILTIN_COUNT = BUILTIN.length;
+	private static final String[] NAMES = withCustom();
 	public static final int COUNT = NAMES.length;
+
+	private static String[] withCustom() {
+		java.util.List<String> l = new java.util.ArrayList<>(java.util.List.of(BUILTIN));
+		try (var files = java.nio.file.Files.list(DanceMotion.userDir())) {
+			files.map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".json")).map(n -> n.substring(0, n.length() - 5))
+					.filter(n -> !l.contains(n)).sorted().forEach(l::add);
+		} catch (Exception ignored) {
+			// 沒有資料夾 = 沒有自訂招式
+		}
+		return l.toArray(String[]::new);
+	}
+
+	/** 是不是玩家自己放的招式 */
+	public static boolean isCustom(int move) {
+		return Math.floorMod(move, COUNT) >= BUILTIN_COUNT;
+	}
 	/** 一般招式（空手、螢光棒都能用）的數量；之後是道具專屬招式 */
 	public static final int STANDARD_COUNT = 13;
 	/** wota 怪自己會跳的招式數（0..MOB_COUNT-1；不含サークル、モッシュ、リフト、ダイブ） */
@@ -49,6 +68,7 @@ public final class WotaMoves {
 	public static int[] standardMoves() {
 		java.util.List<Integer> l = new java.util.ArrayList<>();
 		for (int i = 0; i < STANDARD_COUNT; i++) if (available(i)) l.add(i);
+		for (int i = BUILTIN_COUNT; i < COUNT; i++) if (available(i)) l.add(i);
 		l.add(BACK_POSE);   // 背影照的姿勢也能自己擺
 		return l.stream().mapToInt(Integer::intValue).toArray();
 	}
@@ -64,9 +84,7 @@ public final class WotaMoves {
 
 	/** 一般招式的下一招（跳過沒有動作檔的） */
 	public static int nextStandard(int current) {
-		int m = current;
-		for (int i = 0; i < STANDARD_COUNT; i++) { m = (m + 1) % STANDARD_COUNT; if (available(m)) return m; }
-		return 0;
+		return next(standardMoves(), current);
 	}
 
 	/** ヲタ自己會跳的招式（0..MOB_COUNT-1 裡有動作檔的） */
@@ -112,7 +130,8 @@ public final class WotaMoves {
 	}
 
 	public static String translationKey(int move) {
-		return "move.wotagei." + NAMES[Math.floorMod(move, COUNT)];
+		move = Math.floorMod(move, COUNT);
+		return move >= BUILTIN_COUNT ? NAMES[move] : "move.wotagei." + NAMES[move];   // 自訂招式直接顯示檔名
 	}
 
 	/** 時間 t（tick，從開始跳舞算起）的整身姿勢 */

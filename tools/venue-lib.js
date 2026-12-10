@@ -123,6 +123,8 @@ class Venue {
       wire: (cells, o = {}) => v.wire(cells.map(m), { ...o, repeaters: (o.repeaters || []).map(m) }),
       signAt: (x, y, z, ...a) => v.signAt(x + dx, y + dy, z + dz, ...a),
       entity: (id, x, y, z, e) => v.entity(id, x + dx, y + dy, z + dz, e),
+      rail: (x0, z0, x1, z1, y, n) => v.rail(x0 + dx, z0 + dz, x1 + dx, z1 + dz, y + dy, n),
+      shift: (a, b, c) => v.shift(dx + a, dy + b, dz + c),
     };
   }
 

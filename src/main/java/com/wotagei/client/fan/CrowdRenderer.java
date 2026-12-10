@@ -215,11 +215,20 @@ public final class CrowdRenderer {
 				switch (m) {
 					case 2 -> { ang = (float) (0.15 * sw) + side; up = 0.15f; }           // MC: 放低
 					case 4 -> { ang = (float) (0.5 * Math.sin(beats / 4 * Math.PI * 2)) + side * 0.3f; up = 0.75f; }   // 合唱: 舉高慢慢左右搖
-					case 3 -> { ang = (float) (0.6 * Math.sin(phase * Math.PI)) + side; up = 0.55f; }   // アンコール: 慢慢大揮
+					case 3 -> { ang = (float) (0.6 * Math.sin(phase * Math.PI)) + side; up = 0.55f; }
+					case 5 -> { ang = 0; up = 0.85f; len = 0.75f; }   // タオル回し: 頭上水平轉   // アンコール: 慢慢大揮
 					default -> { ang = (float) (0.45 * sw) + side * 0.8f; up = 0.5f; }
 				}
 				float hx = dx + rx * side * 1.1f, hz = dz + rz * side * 1.1f, hy = dy + shoulderY + up;
 				float tx = hx + rx * (float) Math.sin(ang) * len, tz = hz + rz * (float) Math.sin(ang) * len, ty = hy + (float) Math.cos(ang) * len;
+				if (m == 5) {
+					if (h > 0) break;
+					double spin = beats * Math.PI + ((seed >>> 8) & 63) / 10.0;
+					float ca = (float) Math.cos(spin), sa = (float) Math.sin(spin);
+					tx = hx + (rx * ca - rz * sa) * len;
+					tz = hz + (rz * ca + rx * sa) * len;
+					ty = hy + 0.1f;
+				}
 				float a = m == 2 ? 0.55f : 0.95f;
 				line(buf, mat, hx, hy, hz, tx, ty, tz, rx, rz, dist2 > 50 * 50 ? 0.07f : 0.035f, cr, cg, cb, a);
 				if (dist2 < BLOOM_DIST * BLOOM_DIST || bright) {

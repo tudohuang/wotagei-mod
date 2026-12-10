@@ -19,6 +19,7 @@ public class WotaMobRenderer extends HumanoidMobRenderer<WotaMob, HumanoidModel<
 
 	public WotaMobRenderer(EntityRendererProvider.Context ctx) {
 		super(ctx, new SeatModel(ctx.bakeLayer(ModelLayers.ZOMBIE)), 0.5f);
+		addLayer(new com.wotagei.client.fan.ClothLayer<>(this));
 	}
 
 	@Override

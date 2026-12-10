@@ -67,6 +67,8 @@ public final class ShowManager {
 		/** 這段折了 UO（客席的海也變亮橘） */
 		boolean uoLit;
 		long chorusUntil;
+		/** 全場タオル回し中（換下一首自動收） */
+		public boolean towel;
 
 		public int step() { return step; }
 
@@ -137,6 +139,7 @@ public final class ShowManager {
 	/** 這個生物附近正在演出（開演中或アンコール中）的話回傳；沒有演出但附近螢幕在放音樂 = 「音樂」場（大家自己跟著打） */
 	public static Show liveNear(LivingEntity e) {
 		Show s = SHOWS.get(e.level().dimension());
+		if (s != null && !owned(CONSOLES.get(s.pos), s.pos, e.blockPosition())) s = null;   // 別的廳
 		if (s != null && (s.phase == LIVE || s.phase == ENCORE || s.phase == ENCORE_CALL) && e.position().distanceToSqr(Vec3.atCenterOf(s.pos)) < RANGE * RANGE) return s;
 		if (s != null && s.auto != 0 && e.position().distanceToSqr(Vec3.atCenterOf(s.pos)) < RANGE * RANGE) return null;   // 節目單進行中的 MC、開場等: 不跟螢幕
 		return musicNear(e);
@@ -188,7 +191,23 @@ public final class ShowManager {
 	}
 
 	private static List<WotaMob> wotas(ServerLevel level, BlockPos pos) {
-		return level.getEntitiesOfClass(WotaMob.class, new AABB(pos).inflate(RANGE, 40, RANGE));
+		List<BlockPos> consoles = CONSOLES.get(pos);
+		return level.getEntitiesOfClass(WotaMob.class, new AABB(pos).inflate(RANGE, 40, RANGE), m -> owned(consoles, pos, m.blockPosition()));
+	}
+
+	/** 展演中心（好幾個廳）: 每台演出卓只管離自己最近的東西（ヲタ、燈、螢幕、冷焰火、升降台） */
+	private static final java.util.Map<BlockPos, List<BlockPos>> CONSOLES = new java.util.HashMap<>();
+
+	private static boolean owned(List<BlockPos> consoles, BlockPos self, BlockPos p) {
+		if (consoles == null || consoles.size() < 2) return true;
+		double d = p.distSqr(self);
+		for (BlockPos c : consoles) if (!c.equals(self) && p.distSqr(c) < d) return false;
+		return true;
+	}
+
+	private static List<BlockPos> owned(BlockPos self, List<BlockPos> list) {
+		List<BlockPos> consoles = CONSOLES.get(self);
+		return new ArrayList<>(list.stream().filter(p -> owned(consoles, self, p)).toList());
 	}
 
 	/** 場內廣播（聊天欄） */
@@ -292,15 +311,20 @@ public final class ShowManager {
 
 	public static Rig findRig(ServerLevel level, BlockPos pos) {
 		BlockPos[] found = new BlockPos[6];
+		double[] best = {1e18, 1e18, 1e18, 1e18, 1e18, 1e18};
 		String[] labels = {"舞台照明", "銀テ・紙吹雪", "炎・CO2", "スモーク", "客席照明", "集合場所"};
 		for (BlockPos p : BlockPos.betweenClosed(pos.offset(-80, -12, -80), pos.offset(80, 24, 80))) {
 			if (!(level.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.SignBlock)) continue;
 			if (!(level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign)) continue;
 			String line = sign.getFrontText().getMessage(0, false).getString().trim();
 			for (int i = 0; i < labels.length; i++) {
-				if (found[i] != null || !line.equals(labels[i])) continue;
-				if (i == 5) { found[i] = p.immutable(); continue; }   // 集合場所 = 告示牌本身的位置
-				found[i] = controlFor(level, p, i == 1);
+				if (!line.equals(labels[i])) continue;
+				// 好幾個廳: 用離演出卓最近的那塊
+				double d = p.distSqr(pos);
+				if (d >= best[i]) continue;
+				if (i == 5) { found[i] = p.immutable(); best[i] = d; continue; }   // 集合場所 = 告示牌本身的位置
+				BlockPos ctl = controlFor(level, p, i == 1);
+				if (ctl != null) { found[i] = ctl; best[i] = d; }
 			}
 		}
 		// 兩塊牌子指到同一個開關（場館轉過方向時，旁邊那排的拉桿也在 1 格內）: 後面那個重找
@@ -375,10 +399,11 @@ public final class ShowManager {
 		}
 		s.program = program;
 		s.queue = new ArrayList<>(program.playlistVideos);
+		CONSOLES.put(pos.immutable(), findBlocks(level, pos, FanContent.SHOW_CONSOLE));
 		s.rig = findRig(level, pos);
-		s.screens = com.wotagei.live.ScreenManager.screensNear(level, pos, 100);   // 巨蛋: 主螢幕離 PA 帳篷快 70 格
-		s.stageLights = stageLights(level, pos);
-		s.sparks = findBlocks(level, pos, FanContent.COLD_SPARK);
+		s.screens = owned(pos, com.wotagei.live.ScreenManager.screensNear(level, pos, 100));   // 巨蛋: 主螢幕離 PA 帳篷快 70 格
+		s.stageLights = owned(pos, stageLights(level, pos));
+		s.sparks = owned(pos, findBlocks(level, pos, FanContent.COLD_SPARK));
 		System.out.println("[wotagei] show at " + pos.toShortString() + " screens " + s.screens + " rig " + s.rig + " lights " + s.stageLights.size());
 		com.wotagei.live.ScreenManager.takeOver(level, s.screens);
 		if (program.playlistId != null && by != null) {
@@ -543,6 +568,8 @@ public final class ShowManager {
 			m.entryWait = now + 40 + level.random.nextInt(400);
 			m.entryDeadline = 0;
 			m.entry = WotaMob.OUT_LEAVING;
+			BlockPos station = StationSignBlock.nearest(level, s.pos, 200);
+			m.stationSpot = station == null ? null : spotNear(level, station, 5);
 			m.photoPose = m.kind() == WotaMob.CASUAL ? -1 : (level.random.nextBoolean() ? WotaMoves.BACK_POSE : WotaMoves.TOWEL_BACK);
 			if (m.photoPose == WotaMoves.TOWEL_BACK) m.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(FanContent.OSHI_TOWEL));
 		}
@@ -575,6 +602,10 @@ public final class ShowManager {
 				later(level, 80, l -> { if (s.auto == id) for (BlockPos p : s.sparks) effect(l, p, false); });
 			}
 			case "chorus" -> chorus(level, s, c.arg());
+			case "towel" -> towel(level, s, on);
+			case "lift" -> {
+				for (BlockPos p : owned(s.pos, findBlocks(level, s.pos, FanContent.STAGE_LIFT))) StageLiftBlock.trigger(level, p, on);
+			}
 			case "pyro" -> {
 				int sec = c.arg().isEmpty() ? 3 : Integer.parseInt(c.arg());
 				lever(level, rig.pyro(), true);
@@ -597,6 +628,7 @@ public final class ShowManager {
 	/** 一首歌開始: 影片、招式、指定色、全場一起打；台下玩家的螢光棒也跟著換 */
 	private static void song(ServerLevel level, Show s, ShowProgram.Step st) {
 		s.song++;
+		if (s.towel) towel(level, s, false);
 		// 影片: 這行自己的 > 播放清單的下一首
 		s.songVideo = st.video;
 		if (s.songVideo == null && s.queueIndex < s.queue.size()) s.songVideo = s.queue.get(s.queueIndex++);
@@ -622,6 +654,30 @@ public final class ShowManager {
 			LotteryManager.title(p, Component.literal(label).withStyle(ChatFormatting.LIGHT_PURPLE),
 					Component.translatable("title.wotagei.song_sub", moveName, colorName).withStyle(ChatFormatting.WHITE));
 		syncPlayers(level, s, false);
+	}
+
+	/** 全場タオル回し: ヲタ們把手上的東西換成毛巾（推し色 = 原本螢光棒的顏色）在頭上轉；off = 換回來 */
+	private static void towel(ServerLevel level, Show s, boolean on) {
+		s.towel = on;
+		int n = 0;
+		for (WotaMob w : wotas(level, s.pos)) {
+			var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+			if (on) {
+				net.minecraft.world.item.ItemStack held = w.getMainHandItem();
+				if (held.getItem() instanceof TowelItem) continue;
+				w.savedHand = held.copy();
+				net.minecraft.world.item.ItemStack t = new net.minecraft.world.item.ItemStack(FanContent.OSHI_TOWEL);
+				if (held.getItem() instanceof com.wotagei.GlowstickItem g) ((TowelItem) t.getItem()).setColor(t, g.getColor());
+				w.setItemInHand(hand, t);
+				if (n++ % 6 == 0) level.playSound(null, w.blockPosition(), com.wotagei.WotaSounds.TOWEL, SoundSource.NEUTRAL, 1.2f, w.getVoicePitch());
+			} else if (w.savedHand != null) {
+				w.setItemInHand(hand, w.savedHand);
+				w.savedHand = null;
+			}
+		}
+		if (on) for (ServerPlayer p : audience(level, s.pos))
+			LotteryManager.title(p, Component.translatable("title.wotagei.towel").withStyle(ChatFormatting.AQUA), Component.translatable("title.wotagei.towel_sub").withStyle(ChatFormatting.WHITE));
+		sendCrowd(level, s);
 	}
 
 	/** 全場切色: ヲタ們在 0～3 tick 內陸續換（像真的人），台下玩家手上的螢光棒也換；uo = 折 UO */
@@ -752,7 +808,7 @@ public final class ShowManager {
 	/** 客席的ペンライトの海（客戶端補的觀眾）: 現在的狀態送給附近的玩家 */
 	static void sendCrowd(ServerLevel level, Show s) {
 		byte mode = switch (s.phase) {
-			case LIVE, ENCORE -> (byte) (level.getGameTime() < s.chorusUntil ? 4 : s.move < 0 ? 2 : 1);
+			case LIVE, ENCORE -> (byte) (s.towel ? 5 : level.getGameTime() < s.chorusUntil ? 4 : s.move < 0 ? 2 : 1);
 			case KAGE -> (byte) 2;
 			case ENCORE_CALL -> (byte) 3;
 			default -> (byte) 0;

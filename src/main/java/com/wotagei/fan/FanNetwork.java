@@ -95,6 +95,11 @@ public final class FanNetwork {
 		static SaveSetlist read(FriendlyByteBuf b) { return new SaveSetlist(b.readBoolean(), b.readUtf(SetlistItem.MAX)); }
 	}
 
+	public record SaveDesign(boolean mainHand, int color, int pattern, String text, int textColor) implements Net.Msg {
+		public void write(FriendlyByteBuf b) { b.writeBoolean(mainHand); b.writeInt(color); b.writeVarInt(pattern); b.writeUtf(text, 64); b.writeInt(textColor); }
+		static SaveDesign read(FriendlyByteBuf b) { return new SaveDesign(b.readBoolean(), b.readInt(), b.readVarInt(), b.readUtf(64), b.readInt()); }
+	}
+
 	public record SetUchiwa(boolean mainHand, String text) implements Net.Msg {
 		public void write(FriendlyByteBuf b) { b.writeBoolean(mainHand); b.writeUtf(text, 64); }
 		static SetUchiwa read(FriendlyByteBuf b) { return new SetUchiwa(b.readBoolean(), b.readUtf(64)); }
@@ -231,6 +236,10 @@ public final class FanNetwork {
 		Net.c2s(SaveSetlist.class, SaveSetlist::read, (msg, player) -> {
 			ItemStack s = player.getItemInHand(msg.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
 			if (s.is(FanContent.SETLIST)) SetlistItem.setProgram(s, msg.text());
+		});
+		Net.c2s(SaveDesign.class, SaveDesign::read, (msg, player) -> {
+			ItemStack s = player.getItemInHand(msg.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
+			if (s.getItem() instanceof FanArmorItem) FanArmorItem.setDesign(s, msg.color(), msg.pattern(), FlowerStandBlockEntity.clean(msg.text()), msg.textColor());
 		});
 		Net.c2s(SetUchiwa.class, SetUchiwa::read, (msg, player) -> {
 			ItemStack s = player.getItemInHand(msg.mainHand() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND);
