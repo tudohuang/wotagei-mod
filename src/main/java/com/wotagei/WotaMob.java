@@ -569,7 +569,8 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		long t = Math.max(0, now - show.start);
 		long cycle = t / GANG_PHASE;
 		int phase = (int) ((cycle + (gang & 7)) % 5);
-		long start = show.start + cycle * GANG_PHASE;
+		// 拍子跟全場同一個（show.start），換段只換招，不從頭跳
+		long start = show.start;
 		var members = gangMembers();
 		int n = Math.max(1, members.size()), i = Math.max(0, members.indexOf(this));
 		if (gangAnchor == null) {
@@ -640,7 +641,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		long now = level().getGameTime();
 		if (now % 1200 == 2 && getRandom().nextInt(5) == 0) com.wotagei.fan.FanNetwork.shout(this, "サークル開けろ！！");
 		dust();
-		long start = now - now % 1200;
+		long start = show.start;
 		if (danceMove() != WotaMoves.CIRCLE_PIT || entityData.get(DATA_START) != start) startDance(WotaMoves.CIRCLE_PIT, start);
 	}
 

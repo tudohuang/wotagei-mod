@@ -148,14 +148,17 @@ public final class WotageiClient {
 	public static float danceTime(LivingEntity e, float partialTick) {
 		if (!canDance(e)) return -1;
 		if (e instanceof WotaMob m) return m.danceTime(partialTick);
-		if (usingGlowstick(e) || propMove(e) >= 0) return e.getTicksUsingItem() + partialTick;
+		long[] st = com.wotagei.WotaDance.stick(e);
+		if (st != null) return e.level().getGameTime() - st[0] + partialTick;
+		if (propMove(e) >= 0) return e.getTicksUsingItem() + partialTick;
 		long[] s = KEY_DANCERS.get(e.getId());
 		return s == null ? -1 : Math.max(0, e.level().getGameTime() - s[1]) + partialTick;
 	}
 
 	public static int danceMove(LivingEntity e) {
 		if (e instanceof WotaMob m) return m.danceMove();
-		if (usingGlowstick(e)) return GlowstickItem.getMove(e.getUseItem());
+		long[] st = com.wotagei.WotaDance.stick(e);
+		if (st != null) return (int) st[2];
 		int prop = propMove(e);
 		if (prop >= 0) return prop;
 		long[] s = KEY_DANCERS.get(e.getId());

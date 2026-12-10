@@ -84,6 +84,10 @@ public final class WotaNetwork {
 			if (st != null && e.getEntity() instanceof ServerPlayer viewer)
 				Net.toPlayer(viewer, new DanceState(e.getTarget().getId(), st.move(), st.start()));
 		});
+		// 螢光棒跳舞的拍子每 tick 更新（切色換物品時不要從頭跳）
+		MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TickEvent.PlayerTickEvent e) -> {
+			if (e.phase == net.minecraftforge.event.TickEvent.Phase.END) WotaDance.stick(e.player);
+		});
 		MinecraftForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> DANCING.remove(e.getEntity().getUUID()));
 		// 死亡、換維度後重新載入時停止
 		MinecraftForge.EVENT_BUS.addListener((EntityLeaveLevelEvent e) -> {
