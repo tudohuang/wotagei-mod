@@ -53,6 +53,11 @@ public final class ShowManager {
 		int step = -1, nextCue, queueIndex;
 		long stepStart;
 		List<ShowProgram.Cue> cues = new ArrayList<>();
+		/** 這首用百分比寫的時間點（知道長度後才發） */
+		List<ShowProgram.Cue> pctCues = new ArrayList<>();
+		/** 即時操控台錄製中: 錄的人 */
+		java.util.UUID recorder;
+		boolean recorded;
 		List<String> queue = new ArrayList<>();
 		List<BlockPos> screens = new ArrayList<>();
 		/** 這首的影片、長度（毫秒，-1 = 還不知道） */
@@ -496,6 +501,11 @@ public final class ShowManager {
 		long el = System.currentTimeMillis() - s.stepStart;
 		while (s.nextCue < s.cues.size() && s.cues.get(s.nextCue).atMs() <= el) fire(level, s, s.cues.get(s.nextCue++));
 		long len = stepLength(s, st, el);
+		if (len > 0 && !s.pctCues.isEmpty())
+			for (var it = s.pctCues.iterator(); it.hasNext(); ) {
+				var c = it.next();
+				if (len * ShowProgram.permille(c.atMs()) / 1000 <= el) { it.remove(); fire(level, s, c); }
+			}
 		if (len > 0 && !s.autoBurst && st.kind == ShowProgram.Kind.SONG && st.lastInBlock && !st.hasEffects()) {
 			// 這段最後一首的副歌（3/4）: 銀テ + 炎
 			s.autoBurst = true;
@@ -509,6 +519,50 @@ public final class ShowManager {
 		int i = s.nextCue;
 		while (i < s.cues.size() && s.cues.get(i).atMs() <= c.atMs()) i++;
 		s.cues.add(i, c);
+	}
+
+	// ================================================================ 即時操控台
+	/** 操控台按下: 馬上發；正在跑節目單又在錄製的話，記進這一段（播到第幾毫秒） */
+	public static void liveCue(ServerPlayer p, String action, String arg) {
+		ServerLevel level = p.serverLevel();
+		Show s = SHOWS.get(level.dimension());
+		if (s == null || p.position().distanceToSqr(Vec3.atCenterOf(s.pos)) > RANGE * RANGE) {
+			tell(p, Component.translatable("message.wotagei.console_far").withStyle(ChatFormatting.RED));
+			return;
+		}
+		if (action.equals("rec")) {
+			boolean on = arg.equals("on");
+			s.recorder = on ? p.getUUID() : null;
+			tell(p, Component.translatable(on ? "message.wotagei.rec_on" : "message.wotagei.rec_off").withStyle(on ? ChatFormatting.RED : ChatFormatting.GRAY));
+			return;
+		}
+		if (action.equals("next")) {
+			if (s.auto != 0 && s.program != null && s.step >= 0 && s.wUntil == 0) nextStep(level, s);
+			return;
+		}
+		ShowProgram.Cue c = new ShowProgram.Cue(0, action, arg);
+		fire(level, s, c);
+		if (p.getUUID().equals(s.recorder) && s.auto != 0 && s.program != null && s.step >= 0 && s.step < s.program.steps.size()) {
+			int at = (int) Math.max(0, System.currentTimeMillis() - s.stepStart);
+			var st = s.program.steps.get(s.step);
+			st.cues.add(new ShowProgram.Cue(at, action, arg));
+			st.cues.sort(java.util.Comparator.comparingInt(ShowProgram.Cue::atMs));
+			s.recorded = true;
+			p.displayClientMessage(Component.literal("● REC " + ShowProgram.fmt(at)).withStyle(ChatFormatting.RED), true);
+		}
+	}
+
+	/** 錄好的節目單: 終演時給錄的人一張新的セットリスト */
+	private static void giveRecording(ServerLevel level, Show s) {
+		if (!s.recorded || s.recorder == null) return;
+		s.recorded = false;
+		ServerPlayer p = level.getServer().getPlayerList().getPlayer(s.recorder);
+		if (p == null) return;
+		var item = new net.minecraft.world.item.ItemStack(FanContent.SETLIST);
+		SetlistItem.setProgram(item, ShowProgram.write(s.program.steps, s.program.playlistId, s.program.playlistVideos));
+		item.setHoverName(Component.translatable("item.wotagei.setlist_recorded"));
+		if (!p.getInventory().add(item)) p.drop(item, false);
+		tell(p, Component.translatable("message.wotagei.rec_saved").withStyle(ChatFormatting.GOLD));
 	}
 
 	/** 推し活手帳: 終演時幫場內帶著手帳的玩家記一筆 */
@@ -571,6 +625,7 @@ public final class ShowManager {
 		if (s.step >= s.program.steps.size()) {
 			com.wotagei.live.ScreenManager.play(level, s.screens, null, 0);
 			noteShow(level, s);
+			giveRecording(level, s);
 			// 終演後: 場外拍背影照 1 分鐘，2 分鐘後大家慢慢走回場內
 			s.photoUntil = level.getGameTime() + 1200;
 			s.returnAt = level.getGameTime() + 2400;
@@ -583,7 +638,9 @@ public final class ShowManager {
 			return;
 		}
 		var st = s.program.steps.get(s.step);
-		s.cues = new ArrayList<>(st.cues);
+		s.cues = new ArrayList<>();
+		s.pctCues = new ArrayList<>();
+		for (var c : st.cues) (ShowProgram.isPct(c.atMs()) ? s.pctCues : s.cues).add(c);
 		if (st.kind != ShowProgram.Kind.SONG) com.wotagei.live.ScreenManager.play(level, s.screens, null, 0);
 		switch (st.kind) {
 			case DOORS -> {

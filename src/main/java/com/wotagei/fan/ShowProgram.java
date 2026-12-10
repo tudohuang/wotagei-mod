@@ -202,13 +202,37 @@ public final class ShowProgram {
 					case "lift" -> "升降台 " + c.arg().toUpperCase(Locale.ROOT);
 					default -> null;
 				};
-				if (what != null) b.append("  ").append(fmt(c.atMs())).append(' ').append(what).append('\n');
+				if (what != null) b.append("  ").append(fmtCue(c.atMs())).append(' ').append(what).append('\n');
 			}
 		}
 		return b.toString();
 	}
 
+	/** 百分比時間點（「75%」= 這首播到 3/4）: atMs = -2 - 千分比（-1 = 不是時間） */
+	public static boolean isPct(int at) {
+		return at <= -2;
+	}
+
+	public static int permille(int at) {
+		return -at - 2;
+	}
+
+	public static int pct(int permille) {
+		return -2 - Math.max(0, Math.min(1000, permille));
+	}
+
+	/** 時間點 → 「1:23」或「75%」 */
+	public static String fmtCue(int at) {
+		if (!isPct(at)) return fmt(at);
+		int pm = permille(at);
+		return (pm % 10 == 0 ? Integer.toString(pm / 10) : (pm / 10) + "." + (pm % 10)) + "%";
+	}
+
+	private static final Pattern PCT = Pattern.compile("^(\\d{1,3})(?:\\.(\\d))?%$");
+
 	private static int time(String token) {
+		Matcher pm = PCT.matcher(token);
+		if (pm.matches()) return pct(Integer.parseInt(pm.group(1)) * 10 + (pm.group(2) == null ? 0 : Integer.parseInt(pm.group(2))));
 		Matcher m = TIME.matcher(token);
 		if (!m.matches()) return -1;
 		return (Integer.parseInt(m.group(1)) * 60 + Integer.parseInt(m.group(2))) * 1000 + (m.group(3) == null ? 0 : Integer.parseInt(m.group(3)) * 100);
@@ -253,7 +277,7 @@ public final class ShowProgram {
 
 			// 時間開頭 = 上一段裡的動作
 			int at = time(head);
-			if (at >= 0) {
+			if (at != -1) {
 				if (cur == null) { p.errors.add(ln + ": 時間要寫在歌（或 MC 等段落）的下面"); continue; }
 				p.cues(cur, at, tok.subList(1, tok.size()), ln);
 				continue;

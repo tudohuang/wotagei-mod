@@ -531,5 +531,11 @@
   "key.wotagei.circle_pit": "開圈（サークル）",
   "message.wotagei.pit_open": "サークル！附近 %s 個ヲタ開始繞圈",
   "message.wotagei.pit_nobody": "附近沒有ヲタ可以一起開圈",
-  "violation.wotagei.circle": "開圈（サークル）"
+  "violation.wotagei.circle": "開圈（サークル）",
+  "key.wotagei.live_console": "即時操控台",
+  "message.wotagei.console_far": "附近沒有演出卓（要在演出範圍內）",
+  "message.wotagei.rec_on": "● 錄製開始：接下來按的都會記進節目單",
+  "message.wotagei.rec_off": "○ 錄製停止",
+  "message.wotagei.rec_saved": "錄製版セットリスト放進你的背包了！下次拿它對演出卓右鍵就照著重播",
+  "item.wotagei.setlist_recorded": "セットリスト（錄製版）"
 }

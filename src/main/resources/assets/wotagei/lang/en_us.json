@@ -531,5 +531,11 @@
   "key.wotagei.circle_pit": "Open Circle Pit",
   "message.wotagei.pit_open": "Circle pit! %s fans are running",
   "message.wotagei.pit_nobody": "Nobody nearby to circle with",
-  "violation.wotagei.circle": "circle pit"
+  "violation.wotagei.circle": "circle pit",
+  "key.wotagei.live_console": "Live Console",
+  "message.wotagei.console_far": "No show console nearby",
+  "message.wotagei.rec_on": "● Recording: your cues go into the setlist",
+  "message.wotagei.rec_off": "○ Recording stopped",
+  "message.wotagei.rec_saved": "Recorded setlist added to your inventory: use it on the console to replay",
+  "item.wotagei.setlist_recorded": "Setlist (Recorded)"
 }

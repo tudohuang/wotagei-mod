@@ -39,6 +39,11 @@ public final class FanNetwork {
 		static Tempo read(FriendlyByteBuf b) { return new Tempo(b.readVarInt(), b.readFloat()); }
 	}
 
+	public record LiveCue(String action, String arg) implements Net.Msg {
+		public void write(FriendlyByteBuf b) { b.writeUtf(action, 16); b.writeUtf(arg, 200); }
+		static LiveCue read(FriendlyByteBuf b) { return new LiveCue(b.readUtf(16), b.readUtf(200)); }
+	}
+
 	public record PitKey() implements Net.Msg {
 		public void write(FriendlyByteBuf b) {}
 		static PitKey read(FriendlyByteBuf b) { return new PitKey(); }
@@ -217,6 +222,10 @@ public final class FanNetwork {
 		});
 		Net.s2c(Tempo.class, Tempo::read);
 
+		Net.c2s(LiveCue.class, LiveCue::read, (msg, player) -> {
+			if (java.util.Set.of("color", "move", "light", "house", "fog", "pyro", "burst", "rain", "spark", "chorus", "towel", "lift", "rec", "next").contains(msg.action()))
+				ShowManager.liveCue(player, msg.action(), msg.arg());
+		});
 		Net.c2s(PitKey.class, PitKey::read, (msg, player) -> {
 			int n = com.wotagei.WotaMob.openPit(player, 300);
 			if (n == 0) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.wotagei.pit_nobody").withStyle(net.minecraft.ChatFormatting.GRAY), true);

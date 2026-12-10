@@ -26,8 +26,8 @@ import java.util.List;
  * 下面是「這首播到幾秒做什麼」: 打時間，再點顏色或特效就加進去。
  */
 public class SetlistEditorScreen extends Screen {
-	private static final String[] COLORS = {"white", "red", "orange", "yellow", "green", "light_blue", "blue", "purple", "pink"};
-	private static final int[] RGB = {0xFFFFFF, 0xFF3030, 0xFF5A0A, 0xFFF030, 0x40FF50, 0x40E0FF, 0x3050FF, 0xB040FF, 0xFF60C0};
+	static final String[] COLORS = {"white", "red", "orange", "yellow", "green", "light_blue", "blue", "purple", "pink"};
+	static final int[] RGB = {0xFFFFFF, 0xFF3030, 0xFF5A0A, 0xFFF030, 0x40FF50, 0x40E0FF, 0x3050FF, 0xB040FF, 0xFF60C0};
 	private static final Kind[] KINDS = Kind.values();
 	private static final int ROWS = 12;
 
@@ -38,6 +38,7 @@ public class SetlistEditorScreen extends Screen {
 	private String cueTime = "0:00";
 	private boolean cueUo;
 	private int cueMove = 0;
+	private int libIndex = 0;
 	private String status = "";
 	private String chorusText = "";
 
@@ -121,6 +122,24 @@ public class SetlistEditorScreen extends Screen {
 		addRenderableWidget(btn(t("add_song", "+ 歌"), L, ly, 48, 16, () -> add(Kind.SONG)));
 		addRenderableWidget(btn(t("add_mc", "+ MC"), L + 50, ly, 48, 16, () -> add(Kind.MC)));
 		addRenderableWidget(btn(t("add_other", "+ 其他"), L + 100, ly, 50, 16, () -> add(Kind.DOORS)));
+		ly += 18;
+		addRenderableWidget(btn(t("auto_compose", "★ 自動編排"), L, ly, 74, 16, () -> { autoCompose(); build(); }));
+		addRenderableWidget(btn(t("lib_save", "存進曲庫"), L + 76, ly, 74, 16, this::saveToLibrary));
+		ly += 18;
+		List<String> lib = SongLibrary.list();
+		libIndex = lib.isEmpty() ? 0 : Math.floorMod(libIndex, lib.size());
+		addRenderableWidget(btn(Component.literal("◀"), L, ly, 18, 16, () -> { libIndex--; build(); }));
+		addRenderableWidget(btn(lib.isEmpty() ? t("lib_empty", "（曲庫是空的）") : Component.literal("+ " + lib.get(libIndex)), L + 20, ly, 110, 16, () -> {
+			if (lib.isEmpty()) return;
+			Step st = SongLibrary.load(lib.get(libIndex));
+			if (st == null) return;
+			int at = Math.min(sel + 1, steps.size());
+			steps.add(at, st);
+			sel = at;
+			if (sel >= scroll + ROWS) scroll = sel - ROWS + 1;
+			build();
+		}));
+		addRenderableWidget(btn(Component.literal("▶"), L + 132, ly, 18, 16, () -> { libIndex++; build(); }));
 
 		// ---------- 右邊: 選到的那段
 		int R = L + lw + 10, rw = Math.min(width - R - 8, 300);
@@ -163,7 +182,8 @@ public class SetlistEditorScreen extends Screen {
 			}
 
 			// ---------- 時間點的動作
-			int cy = y + 12;
+			addRenderableWidget(new Timeline(R, y + 12, rw, 14, s));
+			int cy = y + 30;
 			EditBox time = box(R, cy, 46, cueTime, 8, t("time", "時間"));
 			time.setResponder(v -> cueTime = v);
 			int ax = R + 50;
@@ -197,12 +217,12 @@ public class SetlistEditorScreen extends Screen {
 				int ci = i;
 				addRenderableWidget(btn(Component.literal("✕"), R, cy, 16, 14, () -> { s.cues.remove(ci); build(); }));
 				int yy = cy;
-				addRenderableOnly((g, mx, my, pt) -> g.drawString(font, ShowProgram.fmt(c.atMs()) + "  " + cueText(c).getString(), R + 20, yy + 3, 0xFFFFFF));
+				addRenderableOnly((g, mx, my, pt) -> g.drawString(font, ShowProgram.fmtCue(c.atMs()) + "  " + cueText(c).getString(), R + 20, yy + 3, 0xFFFFFF));
 				cy += 15;
 			}
 			if (cues.size() > 6) {
-				addRenderableWidget(btn(Component.literal("▲"), R + rw - 42, y + 12 + 56, 20, 14, () -> { cueScroll--; build(); }));
-				addRenderableWidget(btn(Component.literal("▼"), R + rw - 20, y + 12 + 56, 20, 14, () -> { cueScroll++; build(); }));
+				addRenderableWidget(btn(Component.literal("▲"), R + rw - 42, y + 30 + 56, 20, 14, () -> { cueScroll--; build(); }));
+				addRenderableWidget(btn(Component.literal("▼"), R + rw - 20, y + 30 + 56, 20, 14, () -> { cueScroll++; build(); }));
 			}
 		}
 
@@ -225,7 +245,7 @@ public class SetlistEditorScreen extends Screen {
 		return e;
 	}
 
-	private static int nextMove(int m, boolean allowAuto) {
+	static int nextMove(int m, boolean allowAuto) {
 		for (int i = 0; i < WotaMoves.COUNT + 1; i++) {
 			m++;
 			if (m >= WotaMoves.COUNT) m = allowAuto ? -1 : 0;
@@ -264,15 +284,102 @@ public class SetlistEditorScreen extends Screen {
 		to.cues.addAll(from.cues);
 	}
 
+	/** 選到的歌存進曲庫（連特效一起） */
+	private void saveToLibrary() {
+		Step s = cur();
+		if (s == null || s.kind != Kind.SONG) { status = t("lib_need_song", "先選一首歌").getString(); return; }
+		String name = SongLibrary.save(s);
+		status = name == null ? t("lib_fail", "存檔失敗").getString() : t("lib_saved", "存進曲庫：%s").getString().formatted(name);
+		build();
+	}
+
+	/**
+	 * 一鍵自動編排: 開場 → 影ナレ → 2～3 首一段、段和段之間 MC → アンコール → EN ×2 → 退場。
+	 * 歌從（1）播放清單直接列的影片（2）曲庫（3）空白歌 依序拿；每首配色、副歌自動放特效（用百分比，影片多長都對得上）。
+	 */
+	private void autoCompose() {
+		List<String> vids = new ArrayList<>();
+		for (String tok : playlist.trim().split("\\s+")) {
+			if (tok.isEmpty() || tok.contains("list=")) continue;
+			String id = ScreenGeometry.youtubeId(tok);
+			if (id != null) vids.add(id);
+		}
+		List<String> lib = SongLibrary.list();
+		int n = !vids.isEmpty() ? vids.size() : !lib.isEmpty() ? Math.min(10, lib.size()) : 7;
+		n = Math.max(3, Math.min(20, n));
+		List<Step> songs = new ArrayList<>();
+		java.util.Random rnd = new java.util.Random();
+		List<String> pool = new ArrayList<>(lib);
+		java.util.Collections.shuffle(pool, rnd);
+		int lastColor = -1;
+		for (int i = 0; i < n; i++) {
+			Step st = vids.isEmpty() && i < pool.size() ? SongLibrary.load(pool.get(i)) : null;
+			if (st == null) {
+				st = new Step(Kind.SONG, 0);
+				if (i < vids.size()) st.video = vids.get(i);
+				int c;
+				do c = rnd.nextInt(COLORS.length); while (c == lastColor);
+				lastColor = c;
+				st.color = COLORS[c];
+				int c2;
+				do c2 = rnd.nextInt(COLORS.length); while (c2 == c);
+				st.cues.add(new Cue(ShowProgram.pct(300), "color", COLORS[c2] + (rnd.nextInt(3) == 0 ? "|uo" : "")));
+				st.cues.add(new Cue(ShowProgram.pct(600), "color", COLORS[c]));
+			}
+			songs.add(st);
+		}
+		int en = n >= 5 ? 2 : 1, main = n - en;
+		steps.clear();
+		steps.add(len(new Step(Kind.DOORS, 0), 30));
+		steps.add(new Step(Kind.KAGE, 0));
+		int inBlock = 0;
+		for (int i = 0; i < main; i++) {
+			Step st = songs.get(i);
+			if (i == 0 && st.cues.stream().noneMatch(c -> c.action().equals("spark"))) st.cues.add(new Cue(ShowProgram.pct(20), "spark", ""));
+			if (i == main / 2) { st.cues.add(new Cue(ShowProgram.pct(400), "towel", "on")); st.cues.add(new Cue(ShowProgram.pct(700), "towel", "off")); }
+			steps.add(st);
+			inBlock++;
+			boolean blockEnd = i == main - 1 || inBlock >= (i < 3 ? 3 : 2);
+			if (blockEnd) {
+				st.cues.add(new Cue(ShowProgram.pct(750), "burst", ""));
+				st.cues.add(new Cue(ShowProgram.pct(750), "pyro", ""));
+				if (i != main - 1) steps.add(len(new Step(Kind.MC, 0), 15));
+				inBlock = 0;
+			}
+		}
+		steps.add(len(new Step(Kind.ENCORE_CALL, 0), 20));
+		for (int i = main; i < n; i++) {
+			Step st = songs.get(i);
+			st.encore = true;
+			if (i == main) { st.cues.add(new Cue(ShowProgram.pct(0), "lift", "on")); st.cues.add(new Cue(ShowProgram.pct(950), "lift", "off")); }
+			if (i == n - 1) { st.cues.add(new Cue(ShowProgram.pct(800), "rain", "")); st.cues.add(new Cue(ShowProgram.pct(800), "pyro", "")); }
+			steps.add(st);
+			if (i == main && n - main > 1) steps.add(len(new Step(Kind.MC, 0), 15));
+		}
+		steps.add(len(new Step(Kind.EXIT, 0), 30));
+		for (Step st : steps) st.cues.sort(java.util.Comparator.comparingInt(c -> ShowProgram.isPct(c.atMs()) ? ShowProgram.permille(c.atMs()) * 1000 : c.atMs()));
+		sel = 0;
+		scroll = 0;
+		status = t("composed", "自動編排好了：%s 首（%s）").getString().formatted(n, !vids.isEmpty() ? "清單的影片" : !lib.isEmpty() ? "曲庫隨機" : "空白歌，記得填影片");
+	}
+
+	private static Step len(Step s, int sec) {
+		s.lengthMs = sec * 1000;
+		return s;
+	}
+
 	private void addCue(String action, String arg) {
 		Step s = cur();
 		int at = ShowProgram.parseTime(cueTime);
 		if (s == null) return;
-		if (at < 0) { status = t("bad_time", "時間要寫成 0:20 或 1:23.5").getString(); return; }
+		if (at == -1) { status = t("bad_time", "時間要寫成 0:20、1:23.5 或 75%").getString(); return; }
 		s.cues.add(new Cue(at, action, arg));
-		s.cues.sort(java.util.Comparator.comparingInt(Cue::atMs));
+		s.cues.sort(CUE_ORDER);
 		build();
 	}
+
+	/** 時間點排序（百分比的照估計位置排在一起） */
+	static final java.util.Comparator<Cue> CUE_ORDER = java.util.Comparator.comparingInt(c -> ShowProgram.isPct(c.atMs()) ? ShowProgram.permille(c.atMs()) * 1000 : c.atMs());
 
 	private String text() {
 		String pid = null;
@@ -355,7 +462,7 @@ public class SetlistEditorScreen extends Screen {
 		if (s != null) {
 			int R = 8 + 150 + 10;
 			int y = 22 + (s.kind == Kind.SONG ? 20 + 18 + 18 + 20 + 22 : 20 + 24);   // 和 build() 的版面一樣
-			g.drawString(font, t("cue_head", "播到幾秒做什麼（打時間，再點顏色或特效）").getString(), R, y, 0xFFD080);
+			g.drawString(font, t("cue_head", "播到哪裡做什麼（點時間軸或打時間，再點顏色或特效；拖曳移動、右鍵刪除）").getString(), R, y, 0xFFD080);
 		}
 		g.drawCenteredString(font, status, width / 2, height - 34, status.matches(".*\\d+: .*") ? 0xFF8080 : 0xA0FFA0);
 		super.render(g, mx, my, pt);
@@ -366,8 +473,104 @@ public class SetlistEditorScreen extends Screen {
 		return false;
 	}
 
+	/**
+	 * 時間軸: 長度知道就用秒、不知道就用 0～100%。點空白 = 設定要加東西的時間；拖曳記號 = 移動；右鍵記號 = 刪除。
+	 */
+	private final class Timeline extends net.minecraft.client.gui.components.AbstractWidget {
+		private final Step s;
+		private Cue dragging;
+
+		Timeline(int x, int y, int w, int h, Step s) {
+			super(x, y, w, h, Component.empty());
+			this.s = s;
+		}
+
+		private int axisMs() {
+			if (s.lengthMs > 0) return s.lengthMs;
+			int max = 90_000;
+			for (Cue c : s.cues) if (!ShowProgram.isPct(c.atMs())) max = Math.max(max, c.atMs() + 5000);
+			return max;
+		}
+
+		private float frac(int at) {
+			return ShowProgram.isPct(at) ? ShowProgram.permille(at) / 1000f : Math.min(1f, (float) at / axisMs());
+		}
+
+		private int atOf(double mx, boolean pctMode) {
+			double f = Math.max(0, Math.min(1, (mx - getX()) / width));
+			return pctMode ? ShowProgram.pct((int) Math.round(f * 200) * 5) : (int) Math.round(f * axisMs() / 100.0) * 100;
+		}
+
+		private Cue hit(double mx) {
+			for (Cue c : s.cues) if (Math.abs(getX() + frac(c.atMs()) * width - mx) <= 3) return c;
+			return null;
+		}
+
+		@Override
+		protected void renderWidget(GuiGraphics g, int mx, int my, float pt) {
+			int x = getX(), y = getY(), w = width, h = height;
+			g.fill(x, y, x + w, y + h, 0xFF202028);
+			g.fill(x, y + h / 2, x + w, y + h / 2 + 1, 0xFF555560);
+			boolean known = s.lengthMs > 0;
+			if (known) for (int t = 30_000; t < s.lengthMs; t += 30_000) { int tx = x + (int) ((long) t * w / s.lengthMs); g.fill(tx, y, tx + 1, y + 3, 0xFF888888); }
+			else for (int k = 1; k < 4; k++) g.fill(x + w * k / 4, y, x + w * k / 4 + 1, y + 3, 0xFF888888);
+			int ct = ShowProgram.parseTime(cueTime);
+			if (ct != -1) { int px = x + (int) (frac(ct) * w); g.fill(px, y - 1, px + 1, y + h + 1, 0xFFFFE040); }
+			Cue hover = null;
+			for (Cue c : s.cues) {
+				int cx = x + (int) (frac(c.atMs()) * w);
+				int col = 0xFFFFFFFF;
+				if (c.action().equals("color")) { String n = c.arg().replace("|uo", ""); for (int i = 0; i < COLORS.length; i++) if (COLORS[i].equals(n)) col = 0xFF000000 | RGB[i]; }
+				else if (c.action().equals("pyro") || c.action().equals("spark")) col = 0xFFFF8030;
+				else if (c.action().equals("burst") || c.action().equals("rain")) col = 0xFFC0C0FF;
+				g.fill(cx - 1, y + 2, cx + 2, y + h - 2, col);
+				if (Math.abs(cx - mx) <= 3 && my >= y && my < y + h) hover = c;
+			}
+			g.drawString(font, known ? ShowProgram.fmt(s.lengthMs) : "100%", x + w + 2, y + 3, 0x888888);
+			if (hover != null) g.renderTooltip(font, Component.literal(ShowProgram.fmtCue(hover.atMs()) + "  " + cueText(hover).getString()), mx, my);
+			else if (isHovered()) g.renderTooltip(font, Component.literal(ShowProgram.fmtCue(atOf(mx, !known))), mx, my);
+		}
+
+		@Override
+		public boolean mouseClicked(double mx, double my, int button) {
+			if (!isMouseOver(mx, my)) return false;
+			Cue c = hit(mx);
+			if (button == 1) {
+				if (c != null) { s.cues.remove(c); build(); }
+				return true;
+			}
+			if (c != null) { dragging = c; return true; }
+			cueTime = ShowProgram.fmtCue(atOf(mx, s.lengthMs <= 0));
+			build();
+			return true;
+		}
+
+		@Override
+		public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+			if (dragging == null) return false;
+			int i = s.cues.indexOf(dragging);
+			if (i < 0) { dragging = null; return false; }
+			Cue n = new Cue(atOf(mx, ShowProgram.isPct(dragging.atMs())), dragging.action(), dragging.arg());
+			s.cues.set(i, n);
+			dragging = n;
+			return true;
+		}
+
+		@Override
+		public boolean mouseReleased(double mx, double my, int button) {
+			if (dragging == null) return false;
+			dragging = null;
+			s.cues.sort(CUE_ORDER);
+			build();
+			return true;
+		}
+
+		@Override
+		protected void updateWidgetNarration(net.minecraft.client.gui.narration.NarrationElementOutput out) {}
+	}
+
 	/** 顏色小方塊 */
-	private static final class Swatch extends Button {
+	static final class Swatch extends Button {
 		private final int rgb;
 		private final boolean on;
 

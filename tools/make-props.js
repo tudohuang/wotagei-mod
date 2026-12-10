@@ -222,6 +222,12 @@ shaped('station_sign', ['WGW', ' S '], { W: 'minecraft:white_concrete', G: 'mine
 
 // ================================================================== 語言
 const L = {
+  'key.wotagei.live_console': ['即時操控台', '实时操控台', 'Live Console', 'ライブ卓'],
+  'message.wotagei.console_far': ['附近沒有演出卓（要在演出範圍內）', '附近没有演出控制台（要在演出范围内）', 'No show console nearby', '近くに演出卓がない'],
+  'message.wotagei.rec_on': ['● 錄製開始：接下來按的都會記進節目單', '● 录制开始：接下来按的都会记进节目单', '● Recording: your cues go into the setlist', '● 録画開始: 押したキューをセトリに記録'],
+  'message.wotagei.rec_off': ['○ 錄製停止', '○ 录制停止', '○ Recording stopped', '○ 録画停止'],
+  'message.wotagei.rec_saved': ['錄製版セットリスト放進你的背包了！下次拿它對演出卓右鍵就照著重播', '录制版节目单放进你的背包了！下次拿它对演出控制台右键就照着重播', 'Recorded setlist added to your inventory: use it on the console to replay', '録画版セトリを入手！演出卓に使うと再現できる'],
+  'item.wotagei.setlist_recorded': ['セットリスト（錄製版）', '节目单（录制版）', 'Setlist (Recorded)', 'セットリスト（録画版）'],
   'key.wotagei.circle_pit': ['開圈（サークル）', '开圈（サークル）', 'Open Circle Pit', 'サークルを開ける'],
   'message.wotagei.pit_open': ['サークル！附近 %s 個ヲタ開始繞圈', 'サークル！附近 %s 个宅开始绕圈', 'Circle pit! %s fans are running', 'サークル！%s 人が回り始めた'],
   'message.wotagei.pit_nobody': ['附近沒有ヲタ可以一起開圈', '附近没有宅可以一起开圈', 'Nobody nearby to circle with', '一緒に回るヲタが近くにいない'],

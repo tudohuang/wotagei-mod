@@ -531,5 +531,11 @@
   "key.wotagei.circle_pit": "サークルを開ける",
   "message.wotagei.pit_open": "サークル！%s 人が回り始めた",
   "message.wotagei.pit_nobody": "一緒に回るヲタが近くにいない",
-  "violation.wotagei.circle": "サークル"
+  "violation.wotagei.circle": "サークル",
+  "key.wotagei.live_console": "ライブ卓",
+  "message.wotagei.console_far": "近くに演出卓がない",
+  "message.wotagei.rec_on": "● 録画開始: 押したキューをセトリに記録",
+  "message.wotagei.rec_off": "○ 録画停止",
+  "message.wotagei.rec_saved": "録画版セトリを入手！演出卓に使うと再現できる",
+  "item.wotagei.setlist_recorded": "セットリスト（録画版）"
 }
