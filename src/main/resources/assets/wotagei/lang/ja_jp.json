@@ -528,6 +528,8 @@
   "kujaku.wotagei.strobe": "ストロボ（白）",
   "kujaku.wotagei.strobe_rainbow": "ストロボ（虹）",
   "block.wotagei.photo_panel": "写真パネル",
-  "item.wotagei.harbor_arena_blueprint": "HARBOR ARENA 設計図（2万席級）",
-  "item.wotagei.riverside_blueprint": "河川敷野外フェス設計図"
+  "key.wotagei.circle_pit": "サークルを開ける",
+  "message.wotagei.pit_open": "サークル！%s 人が回り始めた",
+  "message.wotagei.pit_nobody": "一緒に回るヲタが近くにいない",
+  "violation.wotagei.circle": "サークル"
 }

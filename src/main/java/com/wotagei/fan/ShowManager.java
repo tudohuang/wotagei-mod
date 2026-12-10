@@ -147,6 +147,12 @@ public final class ShowManager {
 		TASKS.add(new Task(level.getGameTime() + delay, level.dimension(), run));
 	}
 
+	/** 附近的演出是無規制場（可以開圈） */
+	public static boolean freeHere(LivingEntity e) {
+		Show s = SHOWS.get(e.level().dimension());
+		return s != null && s.rig != null && s.rig.free() && e.position().distanceToSqr(Vec3.atCenterOf(s.pos)) < RANGE * RANGE;
+	}
+
 	public static Show show(Level level) {
 		return SHOWS.get(level.dimension());
 	}
@@ -999,6 +1005,8 @@ public final class ShowManager {
 		// モッシュ: 跳モッシュ的玩家會推開旁邊的人
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			var d = com.wotagei.WotaDance.of(p);
+			// サークル: 跳サークル動作的玩家，附近的ヲタ跟著繞（每秒續）
+			if (d != null && d.move() == WotaMoves.CIRCLE_PIT && server.getTickCount() % 20 == 0) WotaMob.openPit(p, 40);
 			if (d == null || d.move() != WotaMoves.MOSH) continue;
 			for (Entity e : p.level().getEntities(p, p.getBoundingBox().inflate(1.2), e -> e instanceof LivingEntity)) {
 				Vec3 push = e.position().subtract(p.position()).multiply(1, 0, 1).normalize().scale(0.45);

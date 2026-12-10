@@ -528,6 +528,8 @@
   "kujaku.wotagei.strobe": "頻閃（白）",
   "kujaku.wotagei.strobe_rainbow": "頻閃（彩虹）",
   "block.wotagei.photo_panel": "寫真パネル（圖片看板）",
-  "item.wotagei.harbor_arena_blueprint": "HARBOR ARENA 設計圖（兩萬席級）",
-  "item.wotagei.riverside_blueprint": "河濱野外音樂祭設計圖"
+  "key.wotagei.circle_pit": "開圈（サークル）",
+  "message.wotagei.pit_open": "サークル！附近 %s 個ヲタ開始繞圈",
+  "message.wotagei.pit_nobody": "附近沒有ヲタ可以一起開圈",
+  "violation.wotagei.circle": "開圈（サークル）"
 }

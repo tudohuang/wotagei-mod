@@ -83,7 +83,7 @@ tex('item/big_flag_pole', 16, 16, (x, y) => {
   if (Math.abs(cx) + Math.abs(cy) < 2.6) return W;
   return T;
 });
-for (const b of ['complex', 'station', 'merch_tents', 'field', 'fes', 'harbor_arena', 'riverside'])
+for (const b of ['complex', 'station', 'merch_tents', 'field', 'fes'])
   fs.copyFileSync(path.join(A, 'textures/item/arena_blueprint.png'), path.join(A, `textures/item/${b}_blueprint.png`));
 
 // 厄介幫召集令: 黑底紅字的紙
@@ -183,7 +183,7 @@ gen('cheer_flag', 'cheer_flag', 'cheer_flag_pole');
 gen('big_flag', 'big_flag', 'big_flag_pole');
 gen('gang_call', 'gang_call');
 for (const n of ['oshi_note', 'kaizou_cyalume', 'live_bd', 'senkou_ticket', 'itasha_kit']) gen(n, n);
-for (const b of ['complex', 'station', 'merch_tents', 'field', 'fes', 'harbor_arena', 'riverside']) gen(`${b}_blueprint`, `${b}_blueprint`);
+for (const b of ['complex', 'station', 'merch_tents', 'field', 'fes']) gen(`${b}_blueprint`, `${b}_blueprint`);
 M('block/stage_lift', { parent: 'minecraft:block/cube_bottom_top', textures: { top: 'wotagei:block/stage_lift_top', bottom: 'wotagei:block/stage_lift_side', side: 'wotagei:block/stage_lift_side' } });
 BS('stage_lift', { variants: { '': { model: 'wotagei:block/stage_lift' } } });
 M('block/station_sign', {
@@ -222,8 +222,10 @@ shaped('station_sign', ['WGW', ' S '], { W: 'minecraft:white_concrete', G: 'mine
 
 // ================================================================== 語言
 const L = {
-  'item.wotagei.harbor_arena_blueprint': ['HARBOR ARENA 設計圖（兩萬席級）', 'HARBOR ARENA 设计图（两万席级）', 'Harbor Arena Blueprint (20k-class)', 'HARBOR ARENA 設計図（2万席級）'],
-  'item.wotagei.riverside_blueprint': ['河濱野外音樂祭設計圖', '河滨野外音乐节设计图', 'Riverside Festival Blueprint', '河川敷野外フェス設計図'],
+  'key.wotagei.circle_pit': ['開圈（サークル）', '开圈（サークル）', 'Open Circle Pit', 'サークルを開ける'],
+  'message.wotagei.pit_open': ['サークル！附近 %s 個ヲタ開始繞圈', 'サークル！附近 %s 个宅开始绕圈', 'Circle pit! %s fans are running', 'サークル！%s 人が回り始めた'],
+  'message.wotagei.pit_nobody': ['附近沒有ヲタ可以一起開圈', '附近没有宅可以一起开圈', 'Nobody nearby to circle with', '一緒に回るヲタが近くにいない'],
+  'violation.wotagei.circle': ['開圈（サークル）', '开圈', 'circle pit', 'サークル'],
   'block.wotagei.photo_panel': ['寫真パネル（圖片看板）', '写真面板（图片看板）', 'Photo Panel', '写真パネル'],
   'item.wotagei.fes_blueprint': ['対バン・フェス會場設計圖', '対バン・音乐节会场设计图', 'Festival Grounds Blueprint', '対バン・フェス会場設計図'],
   'item.wotagei.oshi_note': ['推し活手帳', '追星手帐', 'Oshi Diary', '推し活手帳'],

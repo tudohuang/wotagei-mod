@@ -54,7 +54,7 @@ import java.util.Map;
 /** 粉絲功能的客戶端: 對拍、MIX、頭上的字、燈暗、雙眼鏡、痛バ、フラスタ、祭壇 */
 public final class FanClient {
 	private static final ResourceLocation BINO = WotageiMod.id("textures/misc/binoculars.png");
-	private static KeyMapping tapKey, callKey;
+	private static KeyMapping tapKey, callKey, pitKey;
 
 	/** 玩家 → 對拍 BPM */
 	private static final Map<Integer, Float> TEMPO = new HashMap<>();
@@ -111,10 +111,12 @@ public final class FanClient {
 
 		// 按鍵: B = 對拍（照節奏連按 4 下以上；蹲下 + B = 恢復原速），V = 喊 MIX
 		tapKey = new KeyMapping("key.wotagei.tap_tempo", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, "category.wotagei");
+		pitKey = new KeyMapping("key.wotagei.circle_pit", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_N, "category.wotagei");
 		callKey = new KeyMapping("key.wotagei.call", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, "category.wotagei");
 		modBus.addListener((RegisterKeyMappingsEvent e) -> {
 			e.register(tapKey);
 			e.register(callKey);
+			e.register(pitKey);
 		});
 		modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() -> {
 			for (Block b : new Block[]{FanContent.FLOWER_STAND, FanContent.OSHI_SHELF, FanContent.SHOW_CONSOLE,
@@ -195,6 +197,7 @@ public final class FanClient {
 		if (mc.level != null && mc.level.getGameTime() % 10 == 0) findChart(mc);
 		while (tapKey.consumeClick()) tap(mc);
 		while (callKey.consumeClick()) Net.toServer(new FanNetwork.CallKey());
+		while (pitKey.consumeClick()) Net.toServer(new FanNetwork.PitKey());
 	}
 
 	/**

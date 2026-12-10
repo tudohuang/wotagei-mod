@@ -76,6 +76,10 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 	public BlockPos stationSpot;
 	/** 被攝影機抜到: 到這個 tick 前舉うちわ推しアピール */
 	public long appealUntil;
+	/** 玩家開的サークル: 中心、半徑、到這個 tick 為止、起跳時間 */
+	public net.minecraft.world.phys.Vec3 pitAt;
+	public double pitR;
+	public long pitUntil, pitStart;
 	public net.minecraft.world.item.ItemStack savedHand;
 	private long lastSnatch = -10000, lastChatter = -10000, reportedUntil = -1;
 	private int snatched;
@@ -159,6 +163,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 	protected void registerGoals() {
 		goalSelector.addGoal(0, new FloatGoal(this));
 		goalSelector.addGoal(0, new EntryGoal(this));
+		goalSelector.addGoal(1, new PitGoal(this));
 		goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.1, false));
 		goalSelector.addGoal(2, new SnatchGoal(this));
 		goalSelector.addGoal(2, new ShowGoal(this));
@@ -650,6 +655,69 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		dust();
 		long start = show.start;
 		if (danceMove() != WotaMoves.CIRCLE_PIT || entityData.get(DATA_START) != start) startDance(WotaMoves.CIRCLE_PIT, start);
+	}
+
+	/**
+	 * 玩家開圈（サークル）: 附近 10 格的ヲタ跟著繞圈跑。中心固定在開圈的地方（附近已經有圈就加入那個圈）。
+	 * @param ticks 持續多久（跳サークル動作時每秒續一次）
+	 */
+	public static int openPit(net.minecraft.server.level.ServerPlayer p, int ticks) {
+		var level = p.serverLevel();
+		long now = level.getGameTime();
+		List<WotaMob> near = level.getEntitiesOfClass(WotaMob.class, p.getBoundingBox().inflate(10), m -> m.kind() != JIZO && m.stationSpot == null);
+		if (near.isEmpty()) return 0;
+		net.minecraft.world.phys.Vec3 c = null;
+		long start = now;
+		for (WotaMob m : near) if (m.pitAt != null && now < m.pitUntil && m.pitAt.distanceTo(p.position()) < 8) { c = m.pitAt; start = m.pitStart; break; }
+		boolean fresh = c == null;
+		if (fresh) c = p.position();
+		double r = Math.max(3.5, Math.min(8, Math.sqrt(near.size()) * 1.4));
+		for (WotaMob m : near) { m.pitAt = c; m.pitR = r; m.pitUntil = Math.max(m.pitUntil, now + ticks); m.pitStart = start; }
+		if (fresh) {
+			com.wotagei.fan.FanNetwork.shout(p, "サークル！！");
+			near.get(0).playSound(WotaSounds.CALL, 1.4f, 1f);
+			for (int i = 0; i < Math.min(3, near.size()); i++) com.wotagei.fan.FanNetwork.shout(near.get(i), i == 0 ? "開けろ開けろ！" : "うおおお！");
+		}
+		return near.size();
+	}
+
+	/** 玩家開的圈: 比演出、跟跳都優先 */
+	static class PitGoal extends Goal {
+		private final WotaMob mob;
+
+		PitGoal(WotaMob mob) {
+			this.mob = mob;
+			setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+		}
+
+		@Override
+		public boolean canUse() {
+			return mob.pitAt != null && mob.level().getGameTime() < mob.pitUntil;
+		}
+
+		@Override
+		public boolean requiresUpdateEveryTick() {
+			return true;
+		}
+
+		@Override
+		public void tick() {
+			var c = mob.pitAt;
+			double a = Math.atan2(mob.getZ() - c.z, mob.getX() - c.x) + 0.5;
+			double r = mob.pitR + (mob.getId() % 3) * 0.9;
+			double tx = c.x + Math.cos(a) * r, tz = c.z + Math.sin(a) * r;
+			mob.getMoveControl().setWantedPosition(tx, mob.getY(), tz, 1.6);
+			mob.face(new net.minecraft.world.phys.Vec3(tx, mob.getEyeY(), tz));
+			mob.dust();
+			if (mob.danceMove() != WotaMoves.CIRCLE_PIT || mob.entityData.get(DATA_START) != mob.pitStart) mob.startDance(WotaMoves.CIRCLE_PIT, mob.pitStart);
+		}
+
+		@Override
+		public void stop() {
+			mob.pitAt = null;
+			if (mob.danceMove() == WotaMoves.CIRCLE_PIT) mob.stopDance();
+			mob.getNavigation().stop();
+		}
 	}
 
 	/** 腳下的土飛起來 */

@@ -110,6 +110,7 @@ public class StaffMob extends PathfinderMob {
 			if (d != null && d.move() == WotaMoves.UO_GURUGURU) return "guruguru";
 			if (d != null && d.move() == WotaMoves.LIFT) return "lift";
 			if (d != null && d.move() == WotaMoves.DIVE) return "dive";
+			if (d != null && d.move() == WotaMoves.CIRCLE_PIT && !com.wotagei.fan.ShowManager.freeHere(e)) return "circle";
 		}
 		if (e.onGround() && e.level().getBlockState(BlockPos.containing(e.getX(), e.getY() - 0.2, e.getZ())).is(LiveContent.CROWD_BARRIER)) return "climb";
 		return null;

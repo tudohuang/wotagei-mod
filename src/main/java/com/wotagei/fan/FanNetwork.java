@@ -39,6 +39,11 @@ public final class FanNetwork {
 		static Tempo read(FriendlyByteBuf b) { return new Tempo(b.readVarInt(), b.readFloat()); }
 	}
 
+	public record PitKey() implements Net.Msg {
+		public void write(FriendlyByteBuf b) {}
+		static PitKey read(FriendlyByteBuf b) { return new PitKey(); }
+	}
+
 	public record CallKey() implements Net.Msg {
 		public void write(FriendlyByteBuf b) {}
 		static CallKey read(FriendlyByteBuf b) { return new CallKey(); }
@@ -212,6 +217,11 @@ public final class FanNetwork {
 		});
 		Net.s2c(Tempo.class, Tempo::read);
 
+		Net.c2s(PitKey.class, PitKey::read, (msg, player) -> {
+			int n = com.wotagei.WotaMob.openPit(player, 300);
+			if (n == 0) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.wotagei.pit_nobody").withStyle(net.minecraft.ChatFormatting.GRAY), true);
+			else player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.wotagei.pit_open", n).withStyle(net.minecraft.ChatFormatting.GOLD), true);
+		});
 		Net.c2s(CallKey.class, CallKey::read, (msg, player) -> {
 			// バトル中: 判定；打ち上げ: 乾杯
 			String judged = BattleManager.judge(player);
