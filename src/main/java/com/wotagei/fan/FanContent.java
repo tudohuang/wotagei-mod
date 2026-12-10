@@ -57,7 +57,7 @@ public final class FanContent {
 	public static Block PHOTO_PANEL;
 	public static BlockEntityType<OshiShelfBlockEntity> OSHI_SHELF_BE;
 
-	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, GANG_CALL, KAIZOU, BD, SENKOU_TICKET, ITASHA_KIT, OSHI_NOTE, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT, FIELD_BLUEPRINT, FES_BLUEPRINT;
+	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, GANG_CALL, KAIZOU, BD, SENKOU_TICKET, ITASHA_KIT, OSHI_NOTE, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT, FIELD_BLUEPRINT, FES_BLUEPRINT, HARBOR_ARENA_BLUEPRINT, RIVERSIDE_BLUEPRINT;
 	public static Block STAGE_LIFT, STATION_SIGN;
 	public static net.minecraft.world.entity.EntityType<ItashaEntity> ITASHA;
 	public static SimpleParticleType CONFETTI, FOG;
@@ -147,6 +147,8 @@ public final class FanContent {
 			COMPLEX_BLUEPRINT = item("complex_blueprint", new VenueBlueprintItem("complex", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			STATION_BLUEPRINT = item("station_blueprint", new VenueBlueprintItem("station", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			MERCH_TENTS_BLUEPRINT = item("merch_tents_blueprint", new VenueBlueprintItem("merch_tents", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+			HARBOR_ARENA_BLUEPRINT = item("harbor_arena_blueprint", new VenueBlueprintItem("harbor_arena", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+			RIVERSIDE_BLUEPRINT = item("riverside_blueprint", new VenueBlueprintItem("riverside", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			FES_BLUEPRINT = item("fes_blueprint", new VenueBlueprintItem("fes", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			FIELD_BLUEPRINT = item("field_blueprint", new VenueBlueprintItem("field", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			OUTDOOR_BLUEPRINT = item("outdoor_blueprint", new VenueBlueprintItem("outdoor", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));

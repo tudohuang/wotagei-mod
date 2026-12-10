@@ -527,5 +527,7 @@
   "advancement.wotagei.jizo.desc": "動かない地蔵にペンライトを渡す",
   "kujaku.wotagei.strobe": "ストロボ（白）",
   "kujaku.wotagei.strobe_rainbow": "ストロボ（虹）",
-  "block.wotagei.photo_panel": "写真パネル"
+  "block.wotagei.photo_panel": "写真パネル",
+  "item.wotagei.harbor_arena_blueprint": "HARBOR ARENA 設計図（2万席級）",
+  "item.wotagei.riverside_blueprint": "河川敷野外フェス設計図"
 }

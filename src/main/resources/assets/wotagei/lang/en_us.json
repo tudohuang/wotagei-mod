@@ -527,5 +527,7 @@
   "advancement.wotagei.jizo.desc": "Hand a glowstick to a motionless “jizo” fan",
   "kujaku.wotagei.strobe": "Strobe (white)",
   "kujaku.wotagei.strobe_rainbow": "Strobe (rainbow)",
-  "block.wotagei.photo_panel": "Photo Panel"
+  "block.wotagei.photo_panel": "Photo Panel",
+  "item.wotagei.harbor_arena_blueprint": "Harbor Arena Blueprint (20k-class)",
+  "item.wotagei.riverside_blueprint": "Riverside Festival Blueprint"
 }

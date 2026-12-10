@@ -527,5 +527,7 @@
   "advancement.wotagei.jizo.desc": "把螢光棒塞給一動也不動的地蔵ヲタ",
   "kujaku.wotagei.strobe": "頻閃（白）",
   "kujaku.wotagei.strobe_rainbow": "頻閃（彩虹）",
-  "block.wotagei.photo_panel": "寫真パネル（圖片看板）"
+  "block.wotagei.photo_panel": "寫真パネル（圖片看板）",
+  "item.wotagei.harbor_arena_blueprint": "HARBOR ARENA 設計圖（兩萬席級）",
+  "item.wotagei.riverside_blueprint": "河濱野外音樂祭設計圖"
 }
