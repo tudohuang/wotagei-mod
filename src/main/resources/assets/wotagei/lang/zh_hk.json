@@ -540,5 +540,7 @@
   "item.wotagei.setlist_recorded": "セットリスト（錄製版）",
   "move.wotagei.headbang": "ヘドバン（甩頭）",
   "move.wotagei.jump": "ジャンプ（跳）",
-  "move.wotagei.updraft": "上昇気流（光軌往上捲）"
+  "move.wotagei.updraft": "上昇気流（光軌往上捲）",
+  "message.wotagei.not_owner": "這場由 %s 主持，只有主持人或管理員能操控",
+  "message.wotagei.motion_mismatch": "伺服器的自訂動作和你的不一樣，招式會對不上。伺服器：%s ／ 你：%s（放到 wotagei/motions 後重開遊戲）"
 }

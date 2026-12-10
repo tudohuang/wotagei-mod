@@ -120,7 +120,7 @@ public final class FanEvents {
 			RUSH.put(p.getUUID(), level.getGameTime() + 100);
 			return;
 		}
-		ShowManager.Show show = ShowManager.show(level);
+		ShowManager.Show show = ShowManager.show(level, p.position());
 		int count = ShowManager.showCount(level);
 		if (!onWait || show == null || show.phase != ShowManager.EXIT || REWARDED_SHOW.getOrDefault(p.getUUID(), -1) == count) return;
 		int w = WAITED.merge(p.getUUID(), 1, Integer::sum);
@@ -175,8 +175,8 @@ public final class FanEvents {
 		for (ServerLevel level : server.getAllLevels()) {
 			Party party = PARTIES.get(level.dimension());
 			if (party != null && level.getGameTime() > party.until) PARTIES.remove(level.dimension());
-			ShowManager.Show s = ShowManager.show(level);
 			for (ServerPlayer p : level.players()) {
+				ShowManager.Show s = ShowManager.show(level, p.position());
 				demachi(level, p);
 				if (s != null && s.phase != ShowManager.IDLE && p.position().distanceToSqr(Vec3.atCenterOf(s.pos)) < ShowManager.RANGE * ShowManager.RANGE)
 					duringShow(level, p, s);

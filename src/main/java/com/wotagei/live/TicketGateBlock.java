@@ -77,7 +77,7 @@ public class TicketGateBlock extends HorizontalDirectionalBlock {
 			return InteractionResult.SUCCESS;
 		}
 		// 整理番號: 卓（show console）在叫號時，還沒叫到的不能進
-		int called = com.wotagei.fan.ShowManager.calledUpTo(level);
+		int called = com.wotagei.fan.ShowManager.calledUpTo(level, pos);
 		if (called >= 0 && t.number() > called) {
 			player.displayClientMessage(Component.translatable("message.wotagei.gate_wait", t.number(), called).withStyle(ChatFormatting.GOLD), true);
 			level.playSound(null, pos, SoundEvents.VILLAGER_NO, SoundSource.BLOCKS, 1f, 1f);

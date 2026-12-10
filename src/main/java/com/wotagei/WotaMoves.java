@@ -29,6 +29,11 @@ public final class WotaMoves {
 		return l.toArray(String[]::new);
 	}
 
+	/** 自訂招式的檔名清單（逗號分隔；伺服器和玩家要一樣，不然招式編號會對不上） */
+	public static String customList() {
+		return String.join(",", java.util.Arrays.copyOfRange(NAMES, BUILTIN_COUNT, COUNT));
+	}
+
 	/** 是不是玩家自己放的招式 */
 	public static boolean isCustom(int move) {
 		return Math.floorMod(move, COUNT) >= BUILTIN_COUNT;

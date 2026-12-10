@@ -217,6 +217,16 @@ shaped('itasha_kit', [' P ', 'IMI'], { P: 'minecraft:paper', I: 'minecraft:iron_
 shaped('cheer_flag', ['SWW', 'SWW', 'S  '], { S: 'minecraft:stick', W: 'minecraft:white_wool' }, 'wotagei:cheer_flag');
 shaped('big_flag', ['SWW', 'SWW', 'SWW'], { S: 'minecraft:bamboo', W: 'minecraft:white_wool' }, 'wotagei:big_flag');
 shaped('stage_lift', ['III', 'PRP'], { I: 'minecraft:iron_ingot', P: 'minecraft:piston', R: 'minecraft:redstone' }, 'wotagei:stage_lift', 3);
+// 場館設計圖: 生存模式也能自己蓋（紙＋綠寶石＋代表那個場館的方塊）
+shaped('venue_blueprint', ['PEP', 'ECE', 'PEP'], { P: 'minecraft:paper', E: 'minecraft:emerald', C: 'wotagei:stage_floor' }, 'wotagei:venue_blueprint');
+shaped('arena_blueprint', ['PEP', 'ECE', 'PEP'], { P: 'minecraft:paper', E: 'minecraft:emerald', C: 'wotagei:arena_seat' }, 'wotagei:arena_blueprint');
+shaped('outdoor_blueprint', ['PEP', 'ECE', 'PEP'], { P: 'minecraft:paper', E: 'minecraft:emerald', C: 'wotagei:venue_turf' }, 'wotagei:outdoor_blueprint');
+shaped('dome_blueprint', ['PEP', 'ECE', 'PEP'], { P: 'minecraft:paper', E: 'minecraft:emerald', C: 'minecraft:diamond' }, 'wotagei:dome_blueprint');
+shaped('complex_blueprint', ['PEP', 'ECE', 'PEP'], { P: 'minecraft:paper', E: 'minecraft:emerald', C: 'wotagei:led_panel' }, 'wotagei:complex_blueprint');
+shaped('field_blueprint', ['PEP', 'ECE', 'PEP'], { P: 'minecraft:paper', E: 'minecraft:emerald', C: 'wotagei:speaker' }, 'wotagei:field_blueprint');
+shaped('fes_blueprint', ['PEP', 'ECE', 'PEP'], { P: 'minecraft:paper', E: 'minecraft:emerald', C: 'wotagei:truss' }, 'wotagei:fes_blueprint');
+shaped('station_blueprint', ['PEP', 'ECE', 'PEP'], { P: 'minecraft:paper', E: 'minecraft:emerald', C: 'wotagei:station_sign' }, 'wotagei:station_blueprint');
+shaped('merch_tents_blueprint', ['PEP', 'ECE', 'PEP'], { P: 'minecraft:paper', E: 'minecraft:emerald', C: 'wotagei:merch_booth' }, 'wotagei:merch_tents_blueprint');
 shaped('photo_panel', ['PPP', 'PGP', 'PPP'], { P: 'minecraft:paper', G: 'minecraft:glow_ink_sac' }, 'wotagei:photo_panel', 4);
 shaped('station_sign', ['WGW', ' S '], { W: 'minecraft:white_concrete', G: 'minecraft:green_dye', S: 'minecraft:iron_bars' }, 'wotagei:station_sign');
 
@@ -226,6 +236,8 @@ const L = {
   'move.wotagei.jump': ['ジャンプ（跳）', 'ジャンプ（跳）', 'Jump', 'ジャンプ'],
   'move.wotagei.updraft': ['上昇気流（光軌往上捲）', '上昇気流（光轨往上卷）', 'Updraft', '上昇気流'],
   'key.wotagei.live_console': ['即時操控台', '实时操控台', 'Live Console', 'ライブ卓'],
+  'message.wotagei.not_owner': ['這場由 %s 主持，只有主持人或管理員能操控', '这场由 %s 主持，只有主持人或管理员能操控', 'This show is hosted by %s; only the host or an operator can control it', 'この公演は %s が主催中。主催者か管理者しか操作できない'],
+  'message.wotagei.motion_mismatch': ['伺服器的自訂動作和你的不一樣，招式會對不上。伺服器：%s ／ 你：%s（放到 wotagei/motions 後重開遊戲）', '服务器的自定义动作和你的不一样，招式会对不上。服务器：%s ／ 你：%s（放到 wotagei/motions 后重开游戏）', 'Your custom motions differ from the server, so moves will not match. Server: %s / You: %s (put them in wotagei/motions and restart)', 'サーバーと自作モーションが違うので技がずれます。サーバー：%s ／ あなた：%s（wotagei/motions に入れて再起動）'],
   'message.wotagei.console_far': ['附近沒有演出卓（要在演出範圍內）', '附近没有演出控制台（要在演出范围内）', 'No show console nearby', '近くに演出卓がない'],
   'message.wotagei.rec_on': ['● 錄製開始：接下來按的都會記進節目單', '● 录制开始：接下来按的都会记进节目单', '● Recording: your cues go into the setlist', '● 録画開始: 押したキューをセトリに記録'],
   'message.wotagei.rec_off': ['○ 錄製停止', '○ 录制停止', '○ Recording stopped', '○ 録画停止'],

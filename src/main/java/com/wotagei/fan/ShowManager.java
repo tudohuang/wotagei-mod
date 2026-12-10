@@ -46,12 +46,14 @@ public final class ShowManager {
 		public String color;
 		/** セットリスト自動進行: 這場的編號（0 = 手動）、現在第幾首（M1 = 1）、舞台袖的開關 */
 		public int auto;
+		/** 開演的人（只有他和管理員能操控；null = 大家都可以） */
+		public java.util.UUID owner;
 		public int song;
 		Rig rig;
 		boolean loading, autoBurst;
 		ShowProgram program;
 		int step = -1, nextCue, queueIndex;
-		long stepStart;
+		public long stepStart;
 		List<ShowProgram.Cue> cues = new ArrayList<>();
 		/** 這首用百分比寫的時間點（知道長度後才發） */
 		List<ShowProgram.Cue> pctCues = new ArrayList<>();
@@ -69,6 +71,8 @@ public final class ShowManager {
 		List<BlockPos> stageLights = new ArrayList<>();
 		/** 冷焰火（節目單的「冷焰火」一起噴） */
 		List<BlockPos> sparks = new ArrayList<>();
+		/** 沒接拉桿時直接開的機器（自己蓋的場館不用接線） */
+		List<BlockPos> confetti = new ArrayList<>(), tapeCannons = new ArrayList<>(), pyros = new ArrayList<>(), fogs = new ArrayList<>();
 		/** 這段折了 UO（客席的海也變亮橘） */
 		boolean uoLit;
 		public long chorusUntil;
@@ -97,7 +101,35 @@ public final class ShowManager {
 		Show(BlockPos pos) { this.pos = pos; }
 	}
 
-	private static final Map<ResourceKey<Level>, Show> SHOWS = new HashMap<>();
+	/** 每個維度、每台演出卓各一場（不同場館可以同時開演） */
+	private static final Map<ResourceKey<Level>, Map<BlockPos, Show>> SHOWS = new HashMap<>();
+
+	private static Map<BlockPos, Show> shows(Level level) {
+		return SHOWS.computeIfAbsent(level.dimension(), k -> new HashMap<>());
+	}
+
+	/** 離這個位置最近的那台演出卓的演出（同維度；沒有 = null） */
+	public static Show show(Level level, Vec3 at) {
+		Show best = null;
+		double bd = Double.MAX_VALUE;
+		// 演出卓已經被拆掉（區塊有載入、方塊不是演出卓了）的就丟掉
+		shows(level).values().removeIf(s -> level.isLoaded(s.pos) && !level.getBlockState(s.pos).is(FanContent.SHOW_CONSOLE));
+		for (Show s : shows(level).values()) {
+			double d = Vec3.atCenterOf(s.pos).distanceToSqr(at);
+			if (d < bd) { bd = d; best = s; }
+		}
+		return best;
+	}
+
+	/** 誰可以操控這場: 開演的人、管理員；主持人不在線上或離很遠時大家都可以 */
+	private static boolean mayControl(Show s, ServerPlayer p) {
+		if (p == null || s.owner == null || s.owner.equals(p.getUUID()) || p.hasPermissions(2)) return true;
+		if (s.auto == 0 && s.phase == IDLE) return true;
+		ServerPlayer o = p.server.getPlayerList().getPlayer(s.owner);
+		if (o == null || o.level() != p.level() || o.position().distanceToSqr(Vec3.atCenterOf(s.pos)) > RANGE * RANGE * 4) return true;
+		p.displayClientMessage(Component.translatable("message.wotagei.not_owner", o.getDisplayName()).withStyle(ChatFormatting.RED), true);
+		return false;
+	}
 	/** 這個維度開演過幾場（銀テ、出待ち、雨衣用） */
 	private static final Map<ResourceKey<Level>, Integer> COUNT = new HashMap<>();
 
@@ -156,17 +188,19 @@ public final class ShowManager {
 
 	/** 附近的演出是無規制場（可以開圈） */
 	public static boolean freeHere(LivingEntity e) {
-		Show s = SHOWS.get(e.level().dimension());
+		Show s = show(e.level(), e.position());
 		return s != null && s.rig != null && s.rig.free() && e.position().distanceToSqr(Vec3.atCenterOf(s.pos)) < RANGE * RANGE;
 	}
 
+	/** 這個維度裡隨便一場（測試用） */
 	public static Show show(Level level) {
-		return SHOWS.get(level.dimension());
+		var m = SHOWS.get(level.dimension());
+		return m == null || m.isEmpty() ? null : m.values().iterator().next();
 	}
 
 	/** 這個生物附近正在演出（開演中或アンコール中）的話回傳；沒有演出但附近螢幕在放音樂 = 「音樂」場（大家自己跟著打） */
 	public static Show liveNear(LivingEntity e) {
-		Show s = SHOWS.get(e.level().dimension());
+		Show s = show(e.level(), e.position());
 		if (s != null && !owned(CONSOLES.get(s.pos), s.pos, e.blockPosition())) s = null;   // 別的廳
 		if (s != null && (s.phase == LIVE || s.phase == ENCORE || s.phase == ENCORE_CALL) && e.position().distanceToSqr(Vec3.atCenterOf(s.pos)) < RANGE * RANGE) return s;
 		if (s != null && s.auto != 0 && e.position().distanceToSqr(Vec3.atCenterOf(s.pos)) < RANGE * RANGE) return null;   // 節目單進行中的 MC、開場等: 不跟螢幕
@@ -193,23 +227,17 @@ public final class ShowManager {
 		return m;
 	}
 
-	public static int calledUpTo(Level level) {
-		Show s = SHOWS.get(level.dimension());
+	public static int calledUpTo(Level level, BlockPos at) {
+		Show s = show(level, Vec3.atCenterOf(at));
 		return s == null ? -1 : s.called;
 	}
 
 	static void consoleRemoved(ServerLevel level, BlockPos pos) {
-		Show s = SHOWS.get(level.dimension());
-		if (s != null && s.pos.equals(pos)) SHOWS.remove(level.dimension());
+		shows(level).remove(pos);
 	}
 
 	private static Show at(ServerLevel level, BlockPos pos) {
-		Show s = SHOWS.get(level.dimension());
-		if (s == null || !s.pos.equals(pos)) {
-			s = new Show(pos);
-			SHOWS.put(level.dimension(), s);
-		}
-		return s;
+		return shows(level).computeIfAbsent(pos.immutable(), Show::new);
 	}
 
 	private static List<ServerPlayer> audience(ServerLevel level, BlockPos pos) {
@@ -248,6 +276,8 @@ public final class ShowManager {
 	static void callNumbers(ServerLevel level, BlockPos pos, ServerPlayer by) {
 		Show s = at(level, pos);
 		if (s.auto != 0) { advance(level, pos, by); return; }
+		if (!mayControl(s, by)) return;
+		if (s.phase == IDLE && by != null) s.owner = by.getUUID();
 		if (s.phase != IDLE && s.phase != KAGE) {
 			by.displayClientMessage(Component.translatable("message.wotagei.console_no_call").withStyle(ChatFormatting.GRAY), true);
 			return;
@@ -271,6 +301,8 @@ public final class ShowManager {
 					Component.translatable("phase.wotagei." + PHASE_KEYS[s.phase]), s.song).withStyle(ChatFormatting.LIGHT_PURPLE), true);
 			return;
 		}
+		if (!mayControl(s, by)) return;
+		if (s.phase == IDLE) s.owner = by == null ? null : by.getUUID();
 		enter(level, s, (s.phase + 1) % PHASE_KEYS.length);
 		by.displayClientMessage(Component.translatable("message.wotagei.console_phase",
 				Component.translatable("phase.wotagei." + PHASE_KEYS[s.phase])).withStyle(ChatFormatting.LIGHT_PURPLE), true);
@@ -342,14 +374,21 @@ public final class ShowManager {
 		BlockPos[] found = new BlockPos[6];
 		double[] best = {1e18, 1e18, 1e18, 1e18, 1e18, 1e18};
 		boolean free = false;
-		String[] labels = {"舞台照明", "銀テ・紙吹雪", "炎・CO2", "スモーク", "客席照明", "集合場所"};
+		// 告示牌第一行（自己蓋的場館用中文、英文也可以）
+		String[][] labels = {
+				{"舞台照明", "舞台燈", "燈光", "lights"},
+				{"銀テ・紙吹雪", "銀テ", "彩帶", "紙吹雪", "confetti"},
+				{"炎・CO2", "炎", "火焰", "火柱", "pyro"},
+				{"スモーク", "煙", "煙霧", "smoke", "fog"},
+				{"客席照明", "觀眾席燈", "house"},
+				{"集合場所", "集合", "meet"}};
 		for (BlockPos p : BlockPos.betweenClosed(pos.offset(-80, -12, -80), pos.offset(80, 24, 80))) {
 			if (!(level.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.SignBlock)) continue;
 			if (!(level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign)) continue;
 			String line = sign.getFrontText().getMessage(0, false).getString().trim();
-			if (line.equals("無規制") && p.distSqr(pos) < 24 * 24) free = true;
+			if ((line.equals("無規制") || line.equalsIgnoreCase("free")) && p.distSqr(pos) < 24 * 24) free = true;
 			for (int i = 0; i < labels.length; i++) {
-				if (!line.equals(labels[i])) continue;
+				if (java.util.Arrays.stream(labels[i]).noneMatch(line::equalsIgnoreCase)) continue;
 				// 好幾個廳: 用離演出卓最近的那塊
 				double d = p.distSqr(pos);
 				if (d >= best[i]) continue;
@@ -399,9 +438,15 @@ public final class ShowManager {
 		if (st.getBlock() instanceof net.minecraft.world.level.block.ButtonBlock bb && !st.getValue(net.minecraft.world.level.block.ButtonBlock.POWERED)) bb.press(st, level, p);
 	}
 
-	public static boolean auto(Level level) {
-		Show s = SHOWS.get(level.dimension());
+	/** 這台演出卓是不是在自動進行 */
+	public static boolean auto(Level level, BlockPos console) {
+		Show s = shows(level).get(console);
 		return s != null && s.auto != 0;
+	}
+
+	public static boolean auto(Level level) {
+		for (Show s : shows(level).values()) if (s.auto != 0) return true;
+		return false;
 	}
 
 	/** セットリスト右鍵: 用預設節目單開始；進行中再按一次 = 中止 */
@@ -416,6 +461,7 @@ public final class ShowManager {
 	/** 照節目單開始（進行中 = 中止）。節目單有播放清單的話，先請玩家的播放器讀出影片 */
 	public static void startProgram(ServerLevel level, BlockPos pos, ServerPlayer by, ShowProgram program) {
 		Show s = at(level, pos);
+		if ((s.auto != 0 || s.loading) && !mayControl(s, by)) return;
 		if (s.auto != 0 || s.loading) {
 			s.auto = 0;
 			s.loading = false;
@@ -429,12 +475,21 @@ public final class ShowManager {
 			return;
 		}
 		s.program = program;
+		s.owner = by == null ? null : by.getUUID();
 		s.queue = new ArrayList<>(program.playlistVideos);
 		CONSOLES.put(pos.immutable(), findBlocks(level, pos, FanContent.SHOW_CONSOLE));
 		s.rig = findRig(level, pos);
 		s.screens = owned(pos, com.wotagei.live.ScreenManager.screensNear(level, pos, 100));   // 巨蛋: 主螢幕離 PA 帳篷快 70 格
 		s.stageLights = owned(pos, stageLights(level, pos));
 		s.sparks = owned(pos, findBlocks(level, pos, FanContent.COLD_SPARK));
+		if (s.rig.burst() == null || s.rig.pyro() == null || s.rig.fog() == null) {
+			var all = findAll(level, pos, FanContent.CONFETTI_CANNON, com.wotagei.live.LiveContent.SILVER_TAPE_CANNON, FanContent.FLAME_UNIT, FanContent.CO2_JET, FanContent.FOG_MACHINE);
+			s.confetti = owned(pos, all.get(FanContent.CONFETTI_CANNON));
+			s.tapeCannons = owned(pos, all.get(com.wotagei.live.LiveContent.SILVER_TAPE_CANNON));
+			s.pyros = owned(pos, all.get(FanContent.FLAME_UNIT));
+			s.pyros.addAll(owned(pos, all.get(FanContent.CO2_JET)));
+			s.fogs = owned(pos, all.get(FanContent.FOG_MACHINE));
+		}
 		if (s.rig.free()) {
 			// 超大圈: 圍著現在觀眾的中心，半徑依人數
 			var crowd = wotas(level, pos);
@@ -527,11 +582,12 @@ public final class ShowManager {
 	/** 操控台按下: 馬上發；正在跑節目單又在錄製的話，記進這一段（播到第幾毫秒） */
 	public static void liveCue(ServerPlayer p, String action, String arg) {
 		ServerLevel level = p.serverLevel();
-		Show s = SHOWS.get(level.dimension());
+		Show s = show(level, p.position());
 		if (s == null || p.position().distanceToSqr(Vec3.atCenterOf(s.pos)) > RANGE * RANGE) {
 			tell(p, Component.translatable("message.wotagei.console_far").withStyle(ChatFormatting.RED));
 			return;
 		}
+		if (!mayControl(s, p)) return;
 		if (action.equals("rec")) {
 			boolean on = arg.equals("on");
 			s.recorder = on ? p.getUUID() : null;
@@ -750,8 +806,18 @@ public final class ShowManager {
 			}
 			case "light" -> lever(level, rig.lights(), on);
 			case "house" -> lever(level, rig.house(), on);
-			case "fog" -> lever(level, rig.fog(), on);
-			case "burst" -> press(level, rig.burst());
+			case "fog" -> {
+				lever(level, rig.fog(), on);
+				if (rig.fog() == null) for (BlockPos p : s.fogs) effect(level, p, on);
+			}
+			case "burst" -> {
+				press(level, rig.burst());
+				if (rig.burst() == null) {
+					for (BlockPos p : s.tapeCannons) com.wotagei.live.SilverTapeCannonBlock.fire(level, p);
+					for (BlockPos p : s.confetti) effect(level, p, true);
+					later(level, 10, l -> { for (BlockPos p : s.confetti) effect(l, p, false); });
+				}
+			}
 			case "rain" -> tapeRain(level, s);
 			case "spark" -> {
 				for (BlockPos p : s.sparks) effect(level, p, true);
@@ -770,8 +836,13 @@ public final class ShowManager {
 			case "pyro" -> {
 				int sec = c.arg().isEmpty() ? 3 : Integer.parseInt(c.arg());
 				lever(level, rig.pyro(), true);
+				if (rig.pyro() == null) for (BlockPos p : s.pyros) effect(level, p, true);
 				int id = s.auto;
-				later(level, sec * 20, l -> { if (s.auto == id) lever(l, rig.pyro(), false); });
+				later(level, sec * 20, l -> {
+					if (s.auto != id) return;
+					lever(l, rig.pyro(), false);
+					if (rig.pyro() == null) for (BlockPos p : s.pyros) effect(l, p, false);
+				});
 			}
 			default -> {}
 		}
@@ -916,6 +987,17 @@ public final class ShowManager {
 			if (level.getBlockEntity(p) instanceof com.wotagei.live.StageLightBlockEntity be && be.color() != li) be.setColor(li);
 	}
 
+	/** 一次掃好幾種方塊 */
+	private static Map<net.minecraft.world.level.block.Block, List<BlockPos>> findAll(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.Block... blocks) {
+		Map<net.minecraft.world.level.block.Block, List<BlockPos>> out = new HashMap<>();
+		for (var b : blocks) out.put(b, new ArrayList<>());
+		for (BlockPos p : BlockPos.betweenClosed(pos.offset(-100, -16, -100), pos.offset(100, 40, 100))) {
+			var l = out.get(level.getBlockState(p).getBlock());
+			if (l != null) l.add(p.immutable());
+		}
+		return out;
+	}
+
 	private static List<BlockPos> findBlocks(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.Block block) {
 		List<BlockPos> out = new ArrayList<>();
 		for (BlockPos p : BlockPos.betweenClosed(pos.offset(-100, -16, -100), pos.offset(100, 40, 100)))
@@ -1026,8 +1108,8 @@ public final class ShowManager {
 	private static final Map<java.util.UUID, Boolean> SENT = new HashMap<>();
 
 	private static void sendBlackout(ServerLevel level) {
-		Show s = SHOWS.get(level.dimension());
 		for (ServerPlayer p : level.players()) {
+			Show s = show(level, p.position());
 			boolean d = s != null && dark(s) && p.position().distanceToSqr(Vec3.atCenterOf(s.pos)) < RANGE * RANGE;
 			if (!Boolean.valueOf(d).equals(SENT.get(p.getUUID()))) {
 				SENT.put(p.getUUID(), d);
@@ -1048,21 +1130,23 @@ public final class ShowManager {
 				}
 			}
 		}
-		for (Show s : SHOWS.values()) {
-			ServerLevel level = null;
-			for (ServerLevel l : server.getAllLevels()) if (SHOWS.get(l.dimension()) == s) level = l;
-			if (level != null) runAuto(level, s);
+		for (ServerLevel level : server.getAllLevels()) {
+			var m = SHOWS.get(level.dimension());
+			if (m != null && !m.isEmpty()) for (Show s : new ArrayList<>(m.values())) runAuto(level, s);
 		}
 		if (server.getTickCount() % 20 != 0) return;
 		for (ServerLevel level : server.getAllLevels()) {
 			sendBlackout(level);
-			Show s = SHOWS.get(level.dimension());
+			var m = SHOWS.get(level.dimension());
+			if (m == null) continue;
+			for (Show s : new ArrayList<>(m.values())) {
 			if (s != null && server.getTickCount() % 100 == 0) sendCrowd(level, s);   // 晚來的人、重新登入的人也看得到
 			if (s != null && (s.phase == LIVE || s.phase == ENCORE) && s.move >= 0 && level.getGameTime() % 1400 < 20) cameraPick(level, s);
 			// アンコール待ち: ヲタ們此起彼落地喊「アンコール！」
 			if (s != null && s.phase == ENCORE_CALL) {
-				for (WotaMob m : wotas(level, s.pos))
-					if (level.random.nextInt(3) == 0) FanNetwork.shout(m, "call.wotagei.encore");
+				for (WotaMob w : wotas(level, s.pos))
+					if (level.random.nextInt(3) == 0) FanNetwork.shout(w, "call.wotagei.encore");
+			}
 			}
 		}
 		// モッシュ: 跳モッシュ的玩家會推開旁邊的人
@@ -1082,8 +1166,8 @@ public final class ShowManager {
 	public static void init() {
 		// 螢幕回報影片長度: 正在播的這首就用它決定什麼時候結束
 		com.wotagei.live.ScreenManager.onReport(r -> {
-			Show s = SHOWS.get(r.level().dimension());
-			if (s != null && s.auto != 0 && r.videoId().equals(s.songVideo) && s.songDurMs < 0) s.songDurMs = r.durMs();
+			for (Show s : shows(r.level()).values())
+			if (s.auto != 0 && r.videoId().equals(s.songVideo) && s.songDurMs < 0) s.songDurMs = r.durMs();
 		});
 		MinecraftForge.EVENT_BUS.addListener((TickEvent.ServerTickEvent e) -> {
 			if (e.phase == TickEvent.Phase.END) tick(e.getServer());

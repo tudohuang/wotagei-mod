@@ -228,9 +228,9 @@ powered(h, 16 + dx, 3, 9 + dz, true); powered(h, 44 + dx, 3, 9 + dz, true); powe
 		com.wotagei.fan.ShowManager.toggleAuto(level, console, null);
 		// 用真實時間計時（和影片同一個時鐘）: 開場 30 秒 → 影ナレ 19 秒 → M1，前奏 0.25 秒起炎 3 秒
 		long t0 = System.currentTimeMillis();
-		boolean[] sawKage = {false};
+		boolean[] sawKage = {false}, sawFlame = {false};
 		h.onEachTick(() -> {
-			var show = com.wotagei.fan.ShowManager.show(level);
+			var show = com.wotagei.fan.ShowManager.show(level, net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(p(50, 1, 39))));
 			long el = System.currentTimeMillis() - t0;
 			if (show.phase == com.wotagei.fan.ShowManager.KAGE && !sawKage[0]) {
 				sawKage[0] = true;
@@ -238,14 +238,17 @@ powered(h, 16 + dx, 3, 9 + dz, true); powered(h, 44 + dx, 3, 9 + dz, true); powe
 				if (el < 29_000) h.fail("kage too early " + el);
 				powered(h, 15 + 19, 3, 12, false);
 			}
-			if (show.phase == com.wotagei.fan.ShowManager.LIVE && show.song == 1 && el > 49_600) {
+			if (show.phase == com.wotagei.fan.ShowManager.LIVE && show.song == 1 && !sawFlame[0]
+					&& h.getBlockState(p(15 + 19, 3, 6)).getValue(BlockStateProperties.POWERED)) sawFlame[0] = true;   // 前奏 0.25 秒起炎（伺服器追進度時 3 秒可能很快過去，所以每 tick 看）
+			if (show.phase == com.wotagei.fan.ShowManager.LIVE && show.song == 1 && el > 49_600
+					&& System.currentTimeMillis() - show.stepStart > 4000) {
+				if (!sawFlame[0]) h.fail("M1 flame never fired");
 				if (!sawKage[0]) h.fail("never saw kage");
 				powered(h, 15 + 19, 3, 12, true);    // 舞台照明
-				powered(h, 15 + 19, 3, 6, true);     // M1 前奏的火焰
 				long dancing = h.getEntities(com.wotagei.WotageiMod.WOTA, p(50, 1, 30), 26).stream().filter(com.wotagei.WotaMob::isDancing).count();
 				if (dancing < 15) h.fail("dancing " + dancing);
 				com.wotagei.fan.ShowManager.toggleAuto(level, console, null);   // 中止
-				if (com.wotagei.fan.ShowManager.auto(level)) h.fail("auto did not stop");
+				if (com.wotagei.fan.ShowManager.auto(level, console)) h.fail("auto did not stop");
 				h.succeed();
 			}
 		});
@@ -270,7 +273,7 @@ powered(h, 16 + dx, 3, 9 + dz, true); powered(h, 44 + dx, 3, 9 + dz, true); powe
 			if (!done[0] && el > 1500) { done[0] = true; checkWhite(h, level, crowd, white); }
 			if (!done[1] && el > 4200) { done[1] = true; checkOrange(h, crowd, orange, white); }
 			if (el > 9500) {
-				if (com.wotagei.fan.ShowManager.auto(level)) h.fail("still running");
+				if (com.wotagei.fan.ShowManager.auto(level, console)) h.fail("still running");
 				h.succeed();
 			}
 		});
@@ -278,7 +281,7 @@ powered(h, 16 + dx, 3, 9 + dz, true); powered(h, 44 + dx, 3, 9 + dz, true); powe
 
 	private static void checkWhite(GameTestHelper h, net.minecraft.server.level.ServerLevel level, java.util.function.Supplier<java.util.List<com.wotagei.WotaMob>> crowd, net.minecraft.world.item.Item white) {
 		{
-			var show = com.wotagei.fan.ShowManager.show(level);
+			var show = com.wotagei.fan.ShowManager.show(level, net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(p(50, 1, 39))));
 			if (show.move != com.wotagei.WotaMoves.KECHA) h.fail("move " + show.move);
 			long w = crowd.get().stream().filter(m -> m.getMainHandItem().is(white) || m.getOffhandItem().is(white)).count();
 			if (w < 15) h.fail("white " + w);
@@ -349,7 +352,7 @@ powered(h, 16 + dx, 3, 9 + dz, true); powered(h, 44 + dx, 3, 9 + dz, true); powe
 			if (el > 12_000) {
 				long out = list.stream().filter(m -> m.entry == com.wotagei.WotaMob.OUT_OUTSIDE && m.blockPosition().distSqr(rig.outside()) < 14 * 14).count();
 				long posing = list.stream().filter(m -> m.danceMove() == com.wotagei.WotaMoves.BACK_POSE || m.danceMove() == com.wotagei.WotaMoves.TOWEL_BACK).count();
-				if (h.getTick() % 100 == 0) System.out.println("[ENTRY] t=" + el + " outside " + out + "/" + list.size() + " posing " + posing + " states " + list.stream().collect(java.util.stream.Collectors.groupingBy(m -> m.entry, java.util.stream.Collectors.counting())) + " phase " + com.wotagei.fan.ShowManager.show(level).phase);
+				if (h.getTick() % 100 == 0) System.out.println("[ENTRY] t=" + el + " outside " + out + "/" + list.size() + " posing " + posing + " states " + list.stream().collect(java.util.stream.Collectors.groupingBy(m -> m.entry, java.util.stream.Collectors.counting())) + " phase " + com.wotagei.fan.ShowManager.show(level, net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(p(50, 1, 39)))).phase);
 				if (out >= list.size() * 0.7 && posing >= out / 3) h.succeed();
 			}
 		});

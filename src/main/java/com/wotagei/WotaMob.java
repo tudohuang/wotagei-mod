@@ -473,7 +473,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		public void tick() {
 			var level = mob.level();
 			long now = level.getGameTime();
-			var show = com.wotagei.fan.ShowManager.show(level);
+			var show = com.wotagei.fan.ShowManager.show(level, mob.position());
 			switch (mob.entry) {
 				case OUT_QUEUED -> {
 					mob.getNavigation().stop();

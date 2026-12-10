@@ -1,0 +1,23 @@
+{
+  "category": "misc",
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PEP",
+    "ECE",
+    "PEP"
+  ],
+  "key": {
+    "P": {
+      "item": "minecraft:paper"
+    },
+    "E": {
+      "item": "minecraft:emerald"
+    },
+    "C": {
+      "item": "wotagei:speaker"
+    }
+  },
+  "result": {
+    "item": "wotagei:field_blueprint"
+  }
+}

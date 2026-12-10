@@ -140,6 +140,13 @@ public final class FanClient {
 		Net.onClient(FanNetwork.BusList.class, m -> Minecraft.getInstance().setScreen(new BusScreen(m)));
 		Net.onClient(FanNetwork.Blackout.class, m -> blackout = m.dark());
 		Net.onClient(FanNetwork.Burst.class, FanClient::burst);
+		Net.onClient(FanNetwork.MotionList.class, m -> {
+			String mine = com.wotagei.WotaMoves.customList();
+			var pl = net.minecraft.client.Minecraft.getInstance().player;
+			if (!mine.equals(m.names()) && pl != null)
+				pl.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.wotagei.motion_mismatch",
+						m.names().isEmpty() ? "-" : m.names(), mine.isEmpty() ? "-" : mine).withStyle(net.minecraft.ChatFormatting.YELLOW));
+		});
 		Net.onClient(FanNetwork.Chorus.class, m -> com.wotagei.client.live.ScreenAudio.duckUntil = System.currentTimeMillis() + m.ticks() * 50L);
 
 		MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {

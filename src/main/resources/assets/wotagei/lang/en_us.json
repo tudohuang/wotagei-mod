@@ -540,5 +540,7 @@
   "item.wotagei.setlist_recorded": "Setlist (Recorded)",
   "move.wotagei.headbang": "Headbang",
   "move.wotagei.jump": "Jump",
-  "move.wotagei.updraft": "Updraft"
+  "move.wotagei.updraft": "Updraft",
+  "message.wotagei.not_owner": "This show is hosted by %s; only the host or an operator can control it",
+  "message.wotagei.motion_mismatch": "Your custom motions differ from the server, so moves will not match. Server: %s / You: %s (put them in wotagei/motions and restart)"
 }

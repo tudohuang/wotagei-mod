@@ -540,5 +540,7 @@
   "item.wotagei.setlist_recorded": "セットリスト（録画版）",
   "move.wotagei.headbang": "ヘドバン",
   "move.wotagei.jump": "ジャンプ",
-  "move.wotagei.updraft": "上昇気流"
+  "move.wotagei.updraft": "上昇気流",
+  "message.wotagei.not_owner": "この公演は %s が主催中。主催者か管理者しか操作できない",
+  "message.wotagei.motion_mismatch": "サーバーと自作モーションが違うので技がずれます。サーバー：%s ／ あなた：%s（wotagei/motions に入れて再起動）"
 }

@@ -133,7 +133,7 @@ public final class FanNetwork {
 
 	/** 往觀眾那邊的水平方向: 附近有演出卓 → 朝演出卓；有 LED 螢幕 → 螢幕面向的方向；都沒有 = 往正上 */
 	public static net.minecraft.world.phys.Vec3 audienceDir(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
-		var show = ShowManager.show(level);
+		var show = ShowManager.show(level, net.minecraft.world.phys.Vec3.atCenterOf(pos));
 		if (show != null && show.pos.distSqr(pos) < 96 * 96 && show.pos.distSqr(pos) > 9) {
 			var v = new net.minecraft.world.phys.Vec3(show.pos.getX() - pos.getX(), 0, show.pos.getZ() - pos.getZ());
 			return v.normalize();
@@ -160,6 +160,12 @@ public final class FanNetwork {
 
 	/** 客席的「ペンライトの海」（伺服器 → 客戶端）: mode 0 = 不畫、1 = 歌中、2 = MC・影ナレ（放低）、3 = アンコール待ち；rgb -1 = 自由色 */
 	/** 全場合唱: 螢幕的聲音壓低 ticks 這麼久 */
+	/** 進伺服器時: 伺服器的自訂動作清單 */
+	public record MotionList(String names) implements Net.Msg {
+		public void write(FriendlyByteBuf b) { b.writeUtf(names, 32767); }
+		static MotionList read(FriendlyByteBuf b) { return new MotionList(b.readUtf(32767)); }
+	}
+
 	public record Chorus(int ticks) implements Net.Msg {
 		public void write(FriendlyByteBuf b) { b.writeVarInt(ticks); }
 		static Chorus read(FriendlyByteBuf b) { return new Chorus(b.readVarInt()); }
@@ -286,6 +292,10 @@ public final class FanNetwork {
 		Net.s2c(Burst.class, Burst::read);
 		Net.s2c(CrowdState.class, CrowdState::read);
 		Net.s2c(Chorus.class, Chorus::read);
+		Net.s2c(MotionList.class, MotionList::read);
+		net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
+			if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) Net.toPlayer(sp, new MotionList(com.wotagei.WotaMoves.customList()));
+		});
 		Net.s2c(BusList.class, BusList::read);
 		Net.c2s(BusTravel.class, BusTravel::read, (msg, player) -> BusStops.travel(player, msg.from(), msg.to()));
 		Net.c2s(TradeAction.class, TradeAction::read, (msg, player) -> {
