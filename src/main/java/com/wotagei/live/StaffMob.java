@@ -101,6 +101,7 @@ public class StaffMob extends PathfinderMob {
 			ItemStack s = e.getItemInHand(h);
 			if (s.getItem() instanceof KujakuItem k && k.brightness(s, e.level().getGameTime()) > 0) return "kujaku";
 			if (com.wotagei.WajuCompat.isPeacockLight(s)) return "peacock";
+			if (s.getItem() instanceof com.wotagei.fan.KaizouItem && e.isUsingItem()) return "kaizou";
 		}
 		if (e instanceof WotaMob m && m.yakkaiViolation() != null) return m.yakkaiViolation();
 		if (e instanceof Player p && com.wotagei.fan.FanEvents.rushing(p)) return "demachi";
@@ -152,7 +153,7 @@ public class StaffMob extends PathfinderMob {
 	private void confiscate(LivingEntity e, String what) {
 		for (InteractionHand h : InteractionHand.values()) {
 			ItemStack s = e.getItemInHand(h);
-			boolean take = what.equals("kujaku") ? s.getItem() instanceof KujakuItem : what.equals("peacock") ? com.wotagei.WajuCompat.isPeacockLight(s) : what.equals("guruguru") && s.is(com.wotagei.WotageiMod.UO);
+			boolean take = what.equals("kaizou") ? s.getItem() instanceof com.wotagei.fan.KaizouItem : what.equals("kujaku") ? s.getItem() instanceof KujakuItem : what.equals("peacock") ? com.wotagei.WajuCompat.isPeacockLight(s) : what.equals("guruguru") && s.is(com.wotagei.WotageiMod.UO);
 			if (take) e.setItemInHand(h, ItemStack.EMPTY);
 		}
 		e.stopUsingItem();

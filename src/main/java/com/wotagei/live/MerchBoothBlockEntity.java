@@ -36,6 +36,7 @@ public class MerchBoothBlockEntity extends BlockEntity {
 			return new ItemStack(all.get(r.nextInt(all.size())));
 		}));
 		PRODUCTS.add(new Product("uo", 3, 2, 8, r -> new ItemStack(WotageiMod.UO, 4)));
+		PRODUCTS.add(new Product("bd", 6, 2, 6, r -> new ItemStack(com.wotagei.fan.FanContent.BD)));
 	}
 
 	private final int[] stock = new int[PRODUCTS.size()];

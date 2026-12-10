@@ -689,6 +689,48 @@ public final class ShowManager {
 		syncPlayers(level, s, false);
 	}
 
+	/** 推しアピール: 攝影機「抜く」一個觀眾（玩家優先）。被抜的人 5 秒內舉うちわ・旗・タオル・孔雀，或拿著痛バ／缶バッジ = ファンサ */
+	private static void cameraPick(ServerLevel level, Show s) {
+		var players = audience(level, s.pos);
+		var mobs = wotas(level, s.pos);
+		if (!players.isEmpty() && (mobs.isEmpty() || level.random.nextInt(3) != 0)) {
+			ServerPlayer p = players.get(level.random.nextInt(players.size()));
+			p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 120, 0, false, false));
+			LotteryManager.title(p, Component.translatable("title.wotagei.camera").withStyle(ChatFormatting.GOLD), Component.translatable("title.wotagei.camera_sub").withStyle(ChatFormatting.WHITE));
+			announce(level, s.pos, "speaker.wotagei.staff", "announce.wotagei.camera", p.getDisplayName());
+			boolean[] done = {false};
+			for (int k = 1; k <= 10; k++) later(level, k * 10, l -> {
+				if (done[0] || !p.isAlive()) return;
+				l.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, p.getX(), p.getY() + 2.5, p.getZ(), 6, 0.3, 1.2, 0.3, 0.01);
+				if (!appealing(p)) return;
+				done[0] = true;
+				l.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, p.getX(), p.getY() + 2.2, p.getZ(), 8, 0.5, 0.3, 0.5, 0);
+				l.playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1f, 1.4f);
+				LotteryManager.title(p, Component.translatable("title.wotagei.fansa").withStyle(ChatFormatting.LIGHT_PURPLE), Component.translatable("title.wotagei.fansa_sub").withStyle(ChatFormatting.WHITE));
+				var gift = com.wotagei.live.CanBadgeItem.make(com.wotagei.live.CanBadgeItem.roll(l.random));
+				if (!p.getInventory().add(gift)) p.drop(gift, false);
+			});
+		} else if (!mobs.isEmpty()) {
+			WotaMob m = mobs.get(level.random.nextInt(mobs.size()));
+			m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 120, 0, false, false));
+			m.appealUntil = level.getGameTime() + 100;
+			level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, m.getX(), m.getY() + 2.5, m.getZ(), 20, 0.3, 1.2, 0.3, 0.01);
+		}
+	}
+
+	/** 正在推しアピール: 舉うちわ・旗・タオル・孔雀，或手上拿痛バ／缶バッジ */
+	private static boolean appealing(ServerPlayer p) {
+		if (p.isUsingItem()) {
+			var it = p.getUseItem().getItem();
+			if (it instanceof UchiwaItem || it instanceof FlagItem || it instanceof TowelItem || it instanceof com.wotagei.KujakuItem) return true;
+		}
+		for (var h : net.minecraft.world.InteractionHand.values()) {
+			var it = p.getItemInHand(h).getItem();
+			if (it instanceof ItaBagItem || it instanceof com.wotagei.live.CanBadgeItem) return true;
+		}
+		return false;
+	}
+
 	/** 全場タオル回し: ヲタ們把手上的東西換成毛巾（推し色 = 原本螢光棒的顏色）在頭上轉；off = 換回來 */
 	private static void towel(ServerLevel level, Show s, boolean on) {
 		s.towel = on;
@@ -888,6 +930,7 @@ public final class ShowManager {
 			sendBlackout(level);
 			Show s = SHOWS.get(level.dimension());
 			if (s != null && server.getTickCount() % 100 == 0) sendCrowd(level, s);   // 晚來的人、重新登入的人也看得到
+			if (s != null && (s.phase == LIVE || s.phase == ENCORE) && s.move >= 0 && level.getGameTime() % 1400 < 20) cameraPick(level, s);
 			// アンコール待ち: ヲタ們此起彼落地喊「アンコール！」
 			if (s != null && s.phase == ENCORE_CALL) {
 				for (WotaMob m : wotas(level, s.pos))

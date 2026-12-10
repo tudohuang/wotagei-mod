@@ -85,6 +85,7 @@ public final class FanClient {
 			e.registerSpriteSet(FanContent.FOG, FogParticle.Provider::new);
 		});
 		modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+			e.registerEntityRenderer(FanContent.ITASHA, ItashaRenderer::new);
 			e.registerBlockEntityRenderer(FanContent.FLOWER_STAND_BE, ctx -> new FlowerStandRenderer());
 			e.registerBlockEntityRenderer(FanContent.OSHI_SHELF_BE, ctx -> new OshiShelfRenderer());
 		});
@@ -99,7 +100,7 @@ public final class FanClient {
 		});
 		modBus.addListener((RegisterColorHandlersEvent.Item e) -> e.register((stack, tint) ->
 						tint == 0 && stack.getItem() instanceof DyeableLeatherItem d ? 0xFF000000 | d.getColor(stack) : -1,
-				FanContent.UCHIWA, FanContent.OSHI_TOWEL, FanContent.HAPPI, FanContent.LIVE_TEE, FanContent.CHEER_FLAG, FanContent.BIG_FLAG));
+				FanContent.UCHIWA, FanContent.OSHI_TOWEL, FanContent.HAPPI, FanContent.LIVE_TEE, FanContent.CHEER_FLAG, FanContent.BIG_FLAG, FanContent.ITASHA_KIT));
 		modBus.addListener((RegisterColorHandlersEvent.Block e) -> e.register((state, level, pos, tint) -> {
 			if (tint != 0) return -1;
 			if (level != null && pos != null && level.getBlockEntity(pos) instanceof FlowerStandBlockEntity be) return be.color();

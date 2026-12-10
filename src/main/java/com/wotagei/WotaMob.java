@@ -72,6 +72,8 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 	public int photoPose = -1;
 	/** 散場後要去的車站月台（null = 附近沒有車站）；全場タオル回し前手上拿的東西 */
 	public BlockPos stationSpot;
+	/** 被攝影機抜到: 到這個 tick 前舉うちわ推しアピール */
+	public long appealUntil;
 	public net.minecraft.world.item.ItemStack savedHand;
 	private long lastSnatch = -10000, lastChatter = -10000, reportedUntil = -1;
 	private int snatched;
@@ -300,6 +302,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		if (yakkai() && danceMove() == WotaMoves.KUJAKU_RAISE) return "kujaku";
 		if (kind() == GANG && danceMove() == WotaMoves.DIVE) return "dive";
 		if (kind() == GANG && getMainHandItem().is(WotageiMod.KUJAKU)) return "kujaku";
+		if (getMainHandItem().getItem() instanceof com.wotagei.fan.KaizouItem && isDancing()) return "kaizou";
 		return switch (kind()) {
 			case TALL -> live || reported || now - lastBlock < 100 ? "tall" : null;
 			case SNATCHER -> now - lastSnatch < 200 || reported ? "snatch" : null;
@@ -580,9 +583,11 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		boolean free = show.free();
 		net.minecraft.world.phys.Vec3 c = net.minecraft.world.phys.Vec3.atBottomCenterOf(gangAnchor);
 		// 孔雀只在打藝那段拿；其他時候換回螢光棒
-		if (phase == 4) {
-			if (!getMainHandItem().is(WotageiMod.KUJAKU)) setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(WotageiMod.KUJAKU));
-		} else if (getMainHandItem().is(WotageiMod.KUJAKU)) equipGlow(getRandom(), now);
+		var want = phase == 4 ? WotageiMod.KUJAKU : phase == 0 && i == 0 ? com.wotagei.fan.FanContent.KAIZOU : null;   // MIX 時帶頭的拿改造サイリウム
+		var held = getMainHandItem();
+		if (want != null) {
+			if (!held.is(want)) setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(want));
+		} else if (held.is(WotageiMod.KUJAKU) || held.is(com.wotagei.fan.FanContent.KAIZOU)) equipGlow(getRandom(), now);
 		if (phase != 2 && isNoGravity()) setNoGravity(false);
 		int move;
 		switch (phase) {
@@ -658,7 +663,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 	void gangReset() {
 		if (kind() != GANG) return;
 		if (isNoGravity()) setNoGravity(false);
-		if (getMainHandItem().is(WotageiMod.KUJAKU)) equipGlow(getRandom(), level().getGameTime());
+		if (getMainHandItem().is(WotageiMod.KUJAKU) || getMainHandItem().is(com.wotagei.fan.FanContent.KAIZOU)) equipGlow(getRandom(), level().getGameTime());
 	}
 
 	/** 黑色大字T（全團同一句） */
@@ -950,6 +955,12 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 				// MC 中: 停下來聽
 				if (mob.isDancing()) mob.stopDance();
 				mob.gangReset();
+			} else if (mob.level().getGameTime() < mob.appealUntil) {
+				if (!mob.getMainHandItem().is(com.wotagei.fan.FanContent.UCHIWA)) { mob.savedHand = mob.getMainHandItem().copy(); mob.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.wotagei.fan.FanContent.UCHIWA)); }
+				if (mob.danceMove() != WotaMoves.UCHIWA_RAISE) mob.startDance(WotaMoves.UCHIWA_RAISE, mob.level().getGameTime());
+			} else if (mob.appealUntil > 0) {
+				mob.appealUntil = 0;
+				if (mob.savedHand != null) { mob.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, mob.savedHand); mob.savedHand = null; }
 			} else if (show.bigPit(mob.level().getGameTime())) {
 				mob.bigCircle(show);
 			} else if (mob.kind() == GANG && !show.towel) {

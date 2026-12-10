@@ -26,7 +26,8 @@ import java.util.UUID;
  * 當選率: 一般 100%、A 30%、S 5%（每個名義各抽一次）。
  */
 public final class LotteryManager extends SavedData {
-	public record Entry(int day, int tier, int count, long appliedDay) {}
+	/** senkou = 用了円盤的「最速先行申込券」: 當選率加倍 */
+	public record Entry(int day, int tier, int count, long appliedDay, boolean senkou) {}
 
 	private final Map<UUID, List<Entry>> pending = new HashMap<>();
 
@@ -58,7 +59,13 @@ public final class LotteryManager extends SavedData {
 			return;
 		}
 		if (!player.getAbilities().instabuild) MerchBoothBlockEntity.removeItem(player, LiveContent.LOTTERY_TICKET, count);
-		pending.computeIfAbsent(player.getUUID(), k -> new ArrayList<>()).add(new Entry(day, tier, count, today(player.serverLevel())));
+		// 有円盤的最速先行申込券: 用掉一張，這次申請當選率加倍
+		boolean senkou = player.getInventory().countItem(com.wotagei.fan.FanContent.SENKOU_TICKET) > 0;
+		if (senkou) {
+			MerchBoothBlockEntity.removeItem(player, com.wotagei.fan.FanContent.SENKOU_TICKET, 1);
+			player.displayClientMessage(Component.translatable("message.wotagei.senkou_used").withStyle(ChatFormatting.GOLD), false);
+		}
+		pending.computeIfAbsent(player.getUUID(), k -> new ArrayList<>()).add(new Entry(day, tier, count, today(player.serverLevel()), senkou));
 		setDirty();
 		player.displayClientMessage(Component.translatable("message.wotagei.lottery_applied",
 				day, Component.translatable("tier.wotagei." + TicketInfo.TIER_KEYS[tier]), count).withStyle(ChatFormatting.AQUA), false);
@@ -82,7 +89,7 @@ public final class LotteryManager extends SavedData {
 		for (Entry e : due) {
 			int wins = 0;
 			for (int i = 0; i < e.count(); i++) {
-				if (player.getRandom().nextFloat() < TicketInfo.WIN_RATE[e.tier()]) {
+				if (player.getRandom().nextFloat() < Math.min(0.95f, TicketInfo.WIN_RATE[e.tier()] * (e.senkou() ? 2f : 1f))) {
 					wins++;
 					ItemStack t = new ItemStack(LiveContent.E_TICKET);
 					LiveContent.TICKET.set(t, new TicketInfo(e.day(), e.tier(), TicketInfo.randomSeat(e.tier(), player.getRandom()), false, TicketInfo.randomNumber(e.tier(), player.getRandom())));
@@ -134,6 +141,7 @@ public final class LotteryManager extends SavedData {
 				t.putInt("tier", e.tier());
 				t.putInt("count", e.count());
 				t.putLong("applied", e.appliedDay());
+				t.putBoolean("senkou", e.senkou());
 				entries.add(t);
 			}
 			p.put("entries", entries);
@@ -150,7 +158,7 @@ public final class LotteryManager extends SavedData {
 			List<Entry> list = new ArrayList<>();
 			for (Tag et : p.getList("entries", Tag.TAG_COMPOUND)) {
 				CompoundTag e = (CompoundTag) et;
-				list.add(new Entry(e.getInt("day"), e.getInt("tier"), e.getInt("count"), e.getLong("applied")));
+				list.add(new Entry(e.getInt("day"), e.getInt("tier"), e.getInt("count"), e.getLong("applied"), e.getBoolean("senkou")));
 			}
 			m.pending.put(p.getUUID("id"), list);
 		}

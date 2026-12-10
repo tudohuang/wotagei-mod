@@ -121,6 +121,7 @@ public class WotageiMod {
 		modBus.addListener(Reg::onRegister);
 		modBus.addListener((EntityAttributeCreationEvent e) -> {
 			e.put(WOTA, WotaMob.createAttributes().build());
+			e.put(com.wotagei.fan.FanContent.ITASHA, com.wotagei.fan.ItashaEntity.createAttributes().build());
 			e.put(com.wotagei.live.LiveContent.STAFF, com.wotagei.live.StaffMob.createAttributes().build());
 		});
 		modBus.addListener((SpawnPlacementRegisterEvent e) -> e.register(WOTA, SpawnPlacements.Type.ON_GROUND,

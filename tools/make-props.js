@@ -94,6 +94,43 @@ tex('item/gang_call', 16, 16, (x, y) => {
   return [25, 25, 25];
 });
 
+// 痛車（實體 128x128，整台乘上車色）: 車身白、車窗深色、輪子黑
+tex('entity/itasha', 128, 128, (x, y) => {
+  if (y < 48) return gray(0.93 + 0.07 * ((x >> 3) % 2 === 0 && y % 8 === 0 ? -1 : 0) * 1);
+  if (y >= 48 && y < 77 && x < 84) {
+    if (y >= 68) return (y >= 70 && y <= 75 && (x % 21) > 2 && (x % 21) < 18) ? [40, 48, 64] : gray(0.95);
+    return gray(0.97);
+  }
+  if (x >= 96 && x < 118 && y >= 48 && y < 64) return ((x + y) % 5 === 0) ? gray(0.35) : gray(0.12);
+  return gray(0.9);
+});
+// 改造サイリウム（一束）、円盤、先行券、痛車キット
+tex('item/kaizou_cyalume', 16, 16, (x, y) => {
+  const d = x + y - 15;
+  if (y >= 11 && y <= 13 && x >= 2 && x <= 5) return [60, 60, 70];
+  if (Math.abs(d) <= 2 && x >= 4 && x <= 14 && y >= 1 && y <= 11) return Math.abs(d) <= 1 ? [255, 255, 255] : [190, 235, 255];
+  return T;
+});
+tex('item/live_bd', 16, 16, (x, y) => {
+  if (x < 2 || x > 13 || y < 1 || y > 14) return T;
+  if (x === 2 || x === 13 || y === 1 || y === 14) return [30, 60, 140];
+  const d = Math.hypot(x - 7.5, y - 7.5);
+  if (d < 4.6) return d < 1.2 ? [40, 40, 40] : [200, 210, 230];
+  return [60, 100, 200];
+});
+tex('item/senkou_ticket', 16, 16, (x, y) => {
+  if (y < 4 || y > 11 || x < 1 || x > 14) return T;
+  if (x === 1 || x === 14 || y === 4 || y === 11) return [200, 160, 40];
+  if (y === 7 && x >= 3 && x <= 12 && x % 2) return [120, 80, 20];
+  return [255, 236, 150];
+});
+tex('item/itasha_kit', 16, 16, (x, y) => {
+  if (y >= 11 && y <= 13 && (x === 3 || x === 4 || x === 11 || x === 12)) return [20, 20, 20];
+  if (y >= 7 && y <= 11 && x >= 1 && x <= 14) return gray(0.92);
+  if (y >= 4 && y <= 6 && x >= 4 && x <= 11) return (x > 4 && x < 11 && y > 4) ? [60, 70, 90] : gray(0.95);
+  return T;
+});
+
 // ================================================================== 方塊貼圖
 tex('block/stage_lift_top', 16, 16, (x, y) => {
   if (x === 0 || y === 0 || x === 15 || y === 15) return ((x + y) >> 1) % 2 ? [240, 200, 30] : [30, 30, 30];
@@ -138,6 +175,7 @@ const gen = (name, ...layers) => M(`item/${name}`, { parent: 'minecraft:item/gen
 gen('cheer_flag', 'cheer_flag', 'cheer_flag_pole');
 gen('big_flag', 'big_flag', 'big_flag_pole');
 gen('gang_call', 'gang_call');
+for (const n of ['kaizou_cyalume', 'live_bd', 'senkou_ticket', 'itasha_kit']) gen(n, n);
 for (const b of ['complex', 'station', 'merch_tents', 'field']) gen(`${b}_blueprint`, `${b}_blueprint`);
 M('block/stage_lift', { parent: 'minecraft:block/cube_bottom_top', textures: { top: 'wotagei:block/stage_lift_top', bottom: 'wotagei:block/stage_lift_side', side: 'wotagei:block/stage_lift_side' } });
 BS('stage_lift', { variants: { '': { model: 'wotagei:block/stage_lift' } } });
@@ -162,6 +200,8 @@ const R = (name, data) => out(path.join(D, `recipes/${name}.json`), { category: 
 const ing = v => v.startsWith('#') ? { tag: v.slice(1) } : { item: v };
 const shaped = (name, pattern, key, id, count = 1) => R(name, { type: 'minecraft:crafting_shaped', pattern, key: Object.fromEntries(Object.entries(key).map(([k, v]) => [k, ing(v)])), result: count > 1 ? { item: id, count } : { item: id } });
 R('gang_call', { type: 'minecraft:crafting_shapeless', ingredients: [ing('minecraft:paper'), ing('minecraft:black_dye'), ing('minecraft:red_dye')], result: { item: 'wotagei:gang_call' } });
+shaped('kaizou_cyalume', ['GGG', 'GSG', ' T '], { G: 'minecraft:glowstone_dust', S: '#wotagei:glowsticks', T: 'minecraft:string' }, 'wotagei:kaizou_cyalume');
+shaped('itasha_kit', [' P ', 'IMI'], { P: 'minecraft:paper', I: 'minecraft:iron_ingot', M: 'minecraft:minecart' }, 'wotagei:itasha_kit');
 shaped('cheer_flag', ['SWW', 'SWW', 'S  '], { S: 'minecraft:stick', W: 'minecraft:white_wool' }, 'wotagei:cheer_flag');
 shaped('big_flag', ['SWW', 'SWW', 'SWW'], { S: 'minecraft:bamboo', W: 'minecraft:white_wool' }, 'wotagei:big_flag');
 shaped('stage_lift', ['III', 'PRP'], { I: 'minecraft:iron_ingot', P: 'minecraft:piston', R: 'minecraft:redstone' }, 'wotagei:stage_lift', 3);
@@ -169,6 +209,25 @@ shaped('station_sign', ['WGW', ' S '], { W: 'minecraft:white_concrete', G: 'mine
 
 // ================================================================== 語言
 const L = {
+  'item.wotagei.kaizou_cyalume': ['改造サイリウム', '改造荧光棒', 'Modded Cyalume Bundle', '改造サイリウム'],
+  'tooltip.wotagei.kaizou': ['超亮的一束。揮的時候面向你的人會被閃到（光害）。違規: スタッフ會沒收', '超亮的一束。挥的时候面向你的人会被闪到（光害）。违规：工作人员会没收', 'Blinding bundle. Dazzles people facing you. Banned: staff will confiscate it', '超高輝度の束。正面の人がまぶしい（光害）。禁止: スタッフに没収される'],
+  'message.wotagei.kougai': ['好刺眼！光害！', '好刺眼！光害！', 'Too bright! Light pollution!', 'まぶしい！光害！'],
+  'violation.wotagei.kaizou': ['改造サイリウム', '改造荧光棒', 'modded cyalume', '改造サイリウム'],
+  'item.wotagei.live_bd': ['Live BD（円盤）', 'Live BD（圆盘）', 'Live Blu-ray', 'ライブBD（円盤）'],
+  'merch.wotagei.bd': ['Live BD（附最速先行申込券）', 'Live BD（附最速先行申请券）', 'Live Blu-ray (with presale code)', 'ライブBD（最速先行申込券封入）'],
+  'tooltip.wotagei.bd': ['右鍵開封 → 最速先行申込券', '右键开封 → 最速先行申请券', 'Right-click to open: presale code inside', '右クリックで開封 → 最速先行申込券'],
+  'tooltip.wotagei.bd_opened': ['已開封（收藏用）', '已开封（收藏用）', 'Opened (collection)', '開封済み（コレクション）'],
+  'message.wotagei.bd_opened': ['開封了円盤，拿到最速先行申込券！下次抽票當選率加倍', '开封了圆盘，拿到最速先行申请券！下次抽票当选率加倍', 'Opened the BD: got a presale code! Doubles your next lottery odds', '円盤を開封、最速先行申込券ゲット！次の抽選の当選率が2倍'],
+  'item.wotagei.senkou_ticket': ['最速先行申込券', '最速先行申请券', 'Presale Code', '最速先行申込券'],
+  'message.wotagei.senkou_used': ['用了最速先行申込券: 這次當選率加倍', '用了最速先行申请券：这次当选率加倍', 'Presale code used: double odds this time', '最速先行申込券を使用: 当選率2倍'],
+  'item.wotagei.itasha_kit': ['痛車キット', '痛车套件', 'Itasha Kit', '痛車キット'],
+  'entity.wotagei.itasha': ['痛車', '痛车', 'Itasha', '痛車'],
+  'tooltip.wotagei.itasha': ['對地面右鍵放出痛車。右鍵上車（WASD 開）、染料換色、命名牌 = 車身痛貼字、蹲下右鍵收回', '对地面右键放出痛车。右键上车（WASD 开）、染料换色、命名牌 = 车身痛贴字、蹲下右键收回', 'Place on the ground. Ride with right-click (WASD), dye to recolor, name tag = side decal, sneak + right-click to pick up', '地面に置く。右クリックで乗車（WASD）、染料で色、名札＝痛デカール、しゃがみ右クリックで回収'],
+  'title.wotagei.camera': ['カメラに抜かれた！', '被镜头拍到了！', 'You are on the big screen!', 'カメラに抜かれた！'],
+  'title.wotagei.camera_sub': ['5 秒內推しアピール（舉うちわ・旗・タオル，或拿痛バ／缶バッジ）', '5 秒内推しアピール（举团扇・旗・毛巾，或拿痛包／徽章）', 'Appeal within 5 s: raise an uchiwa / flag / towel, or hold your ita-bag / badge', '5秒以内に推しアピール（うちわ・旗・タオル・痛バ・缶バッジ）'],
+  'title.wotagei.fansa': ['ファンサもらった！', '拿到饭撒了！', 'Fan service!', 'ファンサもらった！'],
+  'title.wotagei.fansa_sub': ['推しがこっちを見た…！（缶バッジ 1 個）', '推し看向这边了…！（徽章 1 个）', 'Your oshi looked your way! (+1 badge)', '推しがこっちを見た…！（缶バッジ 1 個）'],
+  'announce.wotagei.camera': ['大螢幕現在拍到 %s！', '大屏幕现在拍到 %s！', '%s is on the big screen!', 'モニターに %s が抜かれた！'],
   'item.wotagei.field_blueprint': ['無規制野外場設計圖', '无规制野外场设计图', 'Free-for-all Field Blueprint', '無規制野外会場設計図'],
   'tooltip.wotagei.blueprint_field': ['土地上的鷹架舞台，全場都是厄介幫。不變暗，每分鐘全場開超大圈，塵土飛揚', '土地上的脚手架舞台，全场都是厄介帮。不变暗，每分钟全场开超大圈，尘土飞扬', 'A scaffold stage on dirt, packed with rowdy crews. No blackout; a giant circle pit every minute', '土の上の足場ステージ。客は全員厄介軍団。暗転なし、毎分巨大サークル'],
   'item.wotagei.gang_call': ['厄介幫召集令', '厄介帮召集令', 'Rowdy Crew Call', '厄介軍団召集状'],

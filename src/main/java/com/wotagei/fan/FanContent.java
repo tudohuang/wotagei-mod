@@ -55,8 +55,9 @@ public final class FanContent {
 	public static BlockEntityType<FlowerStandBlockEntity> FLOWER_STAND_BE;
 	public static BlockEntityType<OshiShelfBlockEntity> OSHI_SHELF_BE;
 
-	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, GANG_CALL, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT, FIELD_BLUEPRINT;
+	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, GANG_CALL, KAIZOU, BD, SENKOU_TICKET, ITASHA_KIT, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT, FIELD_BLUEPRINT;
 	public static Block STAGE_LIFT, STATION_SIGN;
+	public static net.minecraft.world.entity.EntityType<ItashaEntity> ITASHA;
 	public static SimpleParticleType CONFETTI, FOG;
 
 	private static final List<Block> BLOCK_ITEMS = new ArrayList<>();
@@ -123,6 +124,10 @@ public final class FanContent {
 			LIVE_TEE = item("live_tee", new FanArmorItem(FanArmorItem.LIVE_TEE, 0x2A2A34, new Item.Properties()));
 			CHEER_FLAG = item("cheer_flag", new FlagItem(1.3f, 0.7f, 0.45f, 0xE83A7A, new Item.Properties().stacksTo(1)));
 			BIG_FLAG = item("big_flag", new FlagItem(4.2f, 2.2f, 1.5f, 0x3AC8E8, new Item.Properties().stacksTo(1)));
+			ITASHA_KIT = item("itasha_kit", new ItashaItem(new Item.Properties().stacksTo(1)));
+			KAIZOU = item("kaizou_cyalume", new KaizouItem(new Item.Properties().stacksTo(1)));
+			BD = item("live_bd", new BdItem(new Item.Properties().stacksTo(16)));
+			SENKOU_TICKET = item("senkou_ticket", new Item(new Item.Properties().stacksTo(16)));
 			GANG_CALL = item("gang_call", new GangCallItem(new Item.Properties().stacksTo(16)));
 			BINOCULARS = item("binoculars", new BinocularsItem(new Item.Properties().stacksTo(1)));
 			CHEKI_ITEM = item("cheki", new ChekiItem(new Item.Properties().stacksTo(1)));
@@ -139,6 +144,8 @@ public final class FanContent {
 			FIELD_BLUEPRINT = item("field_blueprint", new VenueBlueprintItem("field", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			OUTDOOR_BLUEPRINT = item("outdoor_blueprint", new VenueBlueprintItem("outdoor", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 		});
+		Reg.on(Registries.ENTITY_TYPE, () -> ITASHA = Reg.register(Registries.ENTITY_TYPE, "itasha",
+				net.minecraft.world.entity.EntityType.Builder.<ItashaEntity>of(ItashaEntity::new, net.minecraft.world.entity.MobCategory.MISC).sized(1.6f, 1.4f).clientTrackingRange(10).build("itasha")));
 		Reg.on(Registries.MOB_EFFECT, () -> EXPEDITION_FATIGUE = Reg.register(Registries.MOB_EFFECT, "expedition_fatigue", new ExpeditionFatigueEffect()));
 		Reg.on(Registries.PARTICLE_TYPE, () -> {
 			CONFETTI = Reg.register(Registries.PARTICLE_TYPE, "confetti", new SimpleParticleType(true));
