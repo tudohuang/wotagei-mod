@@ -67,6 +67,18 @@ public final class ShowManager {
 		/** 這段折了 UO（客席的海也變亮橘） */
 		boolean uoLit;
 		long chorusUntil;
+		public boolean free() {
+			return rig != null && rig.free();
+		}
+
+		/** 無規制: 超大圈的中心和半徑 */
+		public net.minecraft.world.phys.Vec3 pitCenter;
+		public double pitRadius;
+
+		/** 無規制場: 每分鐘有 16 秒全場開超大圈 */
+		public boolean bigPit(long now) {
+			return rig != null && rig.free() && pitCenter != null && (phase == LIVE || phase == ENCORE) && move >= 0 && !towel && now % 1200 < 320;
+		}
 		/** 全場タオル回し中（換下一首自動收） */
 		public boolean towel;
 
@@ -307,16 +319,19 @@ public final class ShowManager {
 	public static final int FALLBACK_VIDEO_MS = 180_000, REPORT_WAIT_MS = 20_000;
 
 	/** 舞台袖的開關（找不到的是 null）；house = 客席照明 */
-	public record Rig(BlockPos lights, BlockPos burst, BlockPos pyro, BlockPos fog, BlockPos house, BlockPos outside) {}
+	/** free = 無規制（演出卓附近有「無規制」牌）: 不變暗、全場會開超大圈 */
+	public record Rig(BlockPos lights, BlockPos burst, BlockPos pyro, BlockPos fog, BlockPos house, BlockPos outside, boolean free) {}
 
 	public static Rig findRig(ServerLevel level, BlockPos pos) {
 		BlockPos[] found = new BlockPos[6];
 		double[] best = {1e18, 1e18, 1e18, 1e18, 1e18, 1e18};
+		boolean free = false;
 		String[] labels = {"舞台照明", "銀テ・紙吹雪", "炎・CO2", "スモーク", "客席照明", "集合場所"};
 		for (BlockPos p : BlockPos.betweenClosed(pos.offset(-80, -12, -80), pos.offset(80, 24, 80))) {
 			if (!(level.getBlockState(p).getBlock() instanceof net.minecraft.world.level.block.SignBlock)) continue;
 			if (!(level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.SignBlockEntity sign)) continue;
 			String line = sign.getFrontText().getMessage(0, false).getString().trim();
+			if (line.equals("無規制") && p.distSqr(pos) < 24 * 24) free = true;
 			for (int i = 0; i < labels.length; i++) {
 				if (!line.equals(labels[i])) continue;
 				// 好幾個廳: 用離演出卓最近的那塊
@@ -329,7 +344,7 @@ public final class ShowManager {
 		}
 		// 兩塊牌子指到同一個開關（場館轉過方向時，旁邊那排的拉桿也在 1 格內）: 後面那個重找
 		for (int i = 0; i < 5; i++) for (int j = 0; j < i; j++) if (found[i] != null && found[i].equals(found[j])) found[i] = null;
-		return new Rig(found[0], found[1], found[2], found[3], found[4], found[5]);
+		return new Rig(found[0], found[1], found[2], found[3], found[4], found[5], free);
 	}
 
 	/** 告示牌對應的開關: 先看「站在牌子正面讀字時的左手邊」（場館怎麼轉都一樣），再看旁邊 1 格內的 */
@@ -404,6 +419,16 @@ public final class ShowManager {
 		s.screens = owned(pos, com.wotagei.live.ScreenManager.screensNear(level, pos, 100));   // 巨蛋: 主螢幕離 PA 帳篷快 70 格
 		s.stageLights = owned(pos, stageLights(level, pos));
 		s.sparks = owned(pos, findBlocks(level, pos, FanContent.COLD_SPARK));
+		if (s.rig.free()) {
+			// 超大圈: 圍著現在觀眾的中心，半徑依人數
+			var crowd = wotas(level, pos);
+			if (!crowd.isEmpty()) {
+				double x = 0, y = 0, z = 0;
+				for (WotaMob m : crowd) { x += m.getX(); y += m.getY(); z += m.getZ(); }
+				s.pitCenter = new Vec3(x / crowd.size(), y / crowd.size(), z / crowd.size());
+				s.pitRadius = Math.max(7, Math.min(16, Math.sqrt(crowd.size()) * 2.2));
+			}
+		}
 		System.out.println("[wotagei] show at " + pos.toShortString() + " screens " + s.screens + " rig " + s.rig + " lights " + s.stageLights.size());
 		com.wotagei.live.ScreenManager.takeOver(level, s.screens);
 		if (program.playlistId != null && by != null) {
@@ -810,6 +835,7 @@ public final class ShowManager {
 
 	/** 演出中（開演～アンコール）燈暗 */
 	private static boolean dark(Show s) {
+		if (s.rig != null && s.rig.free()) return false;   // 無規制的野外場: 不變暗
 		return s.phase == LIVE || s.phase == ENCORE_CALL || s.phase == ENCORE;
 	}
 

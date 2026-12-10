@@ -55,7 +55,7 @@ public final class FanContent {
 	public static BlockEntityType<FlowerStandBlockEntity> FLOWER_STAND_BE;
 	public static BlockEntityType<OshiShelfBlockEntity> OSHI_SHELF_BE;
 
-	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, GANG_CALL, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT;
+	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, GANG_CALL, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT, FIELD_BLUEPRINT;
 	public static Block STAGE_LIFT, STATION_SIGN;
 	public static SimpleParticleType CONFETTI, FOG;
 
@@ -136,6 +136,7 @@ public final class FanContent {
 			COMPLEX_BLUEPRINT = item("complex_blueprint", new VenueBlueprintItem("complex", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			STATION_BLUEPRINT = item("station_blueprint", new VenueBlueprintItem("station", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			MERCH_TENTS_BLUEPRINT = item("merch_tents_blueprint", new VenueBlueprintItem("merch_tents", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+			FIELD_BLUEPRINT = item("field_blueprint", new VenueBlueprintItem("field", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			OUTDOOR_BLUEPRINT = item("outdoor_blueprint", new VenueBlueprintItem("outdoor", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 		});
 		Reg.on(Registries.MOB_EFFECT, () -> EXPEDITION_FATIGUE = Reg.register(Registries.MOB_EFFECT, "expedition_fatigue", new ExpeditionFatigueEffect()));

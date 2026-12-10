@@ -178,6 +178,11 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		if (isDancing() && getTarget() != null && !com.wotagei.fan.BattleManager.inBattle(this)) stopDance();
 		// 結構裡放的ヲタ沒有經過 finalizeSpawn: 第一次 tick 補拿螢光棒
 		if (!equipped) { equipped = true; if (getMainHandItem().isEmpty()) equipGlow(getRandom(), level().getGameTime()); }
+		// 結構裡放的厄介幫: 補穿大字T（同一團同一句）
+		if (kind() == GANG && getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()) {
+			setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, gangTee(com.wotagei.fan.GangCallItem.slogan(gang)));
+			setDropChance(net.minecraft.world.entity.EquipmentSlot.CHEST, 0f);
+		}
 		if (tickCount % 20 == 0 && zone == null && getTarget() == null) zone = currentZone();
 		if ((tickCount + getId()) % 100 == 0) greetDoutan();
 		// 看台上沒在跳、沒在走 → 坐著
@@ -567,7 +572,11 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		long start = show.start + cycle * GANG_PHASE;
 		var members = gangMembers();
 		int n = Math.max(1, members.size()), i = Math.max(0, members.indexOf(this));
-		if (gangAnchor == null) gangAnchor = blockPosition();
+		if (gangAnchor == null) {
+			for (WotaMob m : members) if (m.gangAnchor != null) { gangAnchor = m.gangAnchor; break; }
+			if (gangAnchor == null) gangAnchor = members.isEmpty() ? blockPosition() : members.get(0).blockPosition();
+		}
+		boolean free = show.free();
 		net.minecraft.world.phys.Vec3 c = net.minecraft.world.phys.Vec3.atBottomCenterOf(gangAnchor);
 		// 孔雀只在打藝那段拿；其他時候換回螢光棒
 		if (phase == 4) {
@@ -589,6 +598,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 				double tx = c.x + Math.cos(a) * 3.2, tz = c.z + Math.sin(a) * 3.2;
 				getMoveControl().setWantedPosition(tx, c.y, tz, 1.4);
 				face(new net.minecraft.world.phys.Vec3(c.x + Math.cos(a + 0.6) * 3.2, getEyeY(), c.z + Math.sin(a + 0.6) * 3.2));
+				if (free) dust();
 			}
 			case 2 -> {   // 衝浪: 一個人被大家舉起來往前送，其他人舉手撐著
 				int surfer = (int) (cycle % n);
@@ -613,7 +623,34 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 			case 3 -> move = WotaMoves.TWO_STEP;   // 二踏
 			default -> move = show.move;          // 孔雀打藝
 		}
+		// 不用跑的段落: 停在原地（不然會一直走向上一段的目標）
+		if (phase == 0 || phase >= 3) getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0);
 		if (danceMove() != move || entityData.get(DATA_START) != start) startDance(move, start);
+	}
+
+	/** 無規制場的超大圈: 全場繞著觀眾中心跑，捲起塵土 */
+	void bigCircle(com.wotagei.fan.ShowManager.Show show) {
+		gangReset();
+		var c = show.pitCenter;
+		double a = Math.atan2(getZ() - c.z, getX() - c.x) + 0.45;
+		double r = show.pitRadius + (getId() % 3) * 1.2;
+		double tx = c.x + Math.cos(a) * r, tz = c.z + Math.sin(a) * r;
+		getMoveControl().setWantedPosition(tx, getY(), tz, 1.6);
+		face(new net.minecraft.world.phys.Vec3(tx, getEyeY(), tz));
+		long now = level().getGameTime();
+		if (now % 1200 == 2 && getRandom().nextInt(5) == 0) com.wotagei.fan.FanNetwork.shout(this, "サークル開けろ！！");
+		dust();
+		long start = now - now % 1200;
+		if (danceMove() != WotaMoves.CIRCLE_PIT || entityData.get(DATA_START) != start) startDance(WotaMoves.CIRCLE_PIT, start);
+	}
+
+	/** 腳下的土飛起來 */
+	void dust() {
+		if ((tickCount + getId()) % 3 != 0 || !(level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+		var ground = level().getBlockState(blockPosition().below());
+		if (ground.isAir()) return;
+		sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ground), getX(), getY() + 0.1, getZ(), 4, 0.3, 0.05, 0.3, 0.1);
+		if (getRandom().nextInt(4) == 0) sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.2, getZ(), 1, 0.4, 0.05, 0.4, 0.005);
 	}
 
 	/** 離開演出（或 MC）: 放下衝浪的人、收起孔雀 */
@@ -912,6 +949,8 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 				// MC 中: 停下來聽
 				if (mob.isDancing()) mob.stopDance();
 				mob.gangReset();
+			} else if (show.bigPit(mob.level().getGameTime())) {
+				mob.bigCircle(show);
 			} else if (mob.kind() == GANG && !show.towel) {
 				mob.gangTick(show);
 			} else {

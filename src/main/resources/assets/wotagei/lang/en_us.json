@@ -489,5 +489,7 @@
   "subtitles.wotagei.wota.towel": "Fan: towels up!",
   "item.wotagei.gang_call": "Rowdy Crew Call",
   "tooltip.wotagei.gang_call": "Use on the ground to call a 6-person rowdy crew (MIX, circle pit, crowd surf, two-step, kujaku)",
-  "message.wotagei.gang_called": "The rowdy crew \"%s\" has arrived"
+  "message.wotagei.gang_called": "The rowdy crew \"%s\" has arrived",
+  "item.wotagei.field_blueprint": "Free-for-all Field Blueprint",
+  "tooltip.wotagei.blueprint_field": "A scaffold stage on dirt, packed with rowdy crews. No blackout; a giant circle pit every minute"
 }

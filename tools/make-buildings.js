@@ -4,6 +4,7 @@
 // complex      展演中心（92×16×72）: ホールA（大）、ホールB（小）兩個廳 + 共用ロビー + 入口廣場。
 //              每個廳都有自己的舞台機材、演出卓、升降台；兩廳可以各開一場（演出卓只管離自己最近的東西）。
 // station      ライブ会場前駅（64×10×30）: 線路、月台（駅名標）、剪票口、站房。散場後ヲタ會走來排隊等電車。
+// field        無規制野外ライブ（90×14×80）: 土地、鷹架舞台、PA 帳篷，全場都是厄介幫（5 團 × 6 人）。不變暗、每分鐘開超大圈。
 // merch_tents  物販帳篷區（44×9×36）: 四頂帳篷（物販攤位）、蛇行排隊柵欄、「最後尾」牌。
 //
 // 共通: 設計圖朝北（入口在南 z 大）。
@@ -180,4 +181,39 @@ function merchTents() {
   return v;
 }
 
-for (const v of [complex(), station(), merchTents()]) v.save(ROOT);
+// ================================================================== 無規制野外ライブ
+function freeField() {
+  const v = new Venue('field', 90, 14, 80);
+  // 地面: 土、粗土、草混在一起（跑起來會揚起塵土）
+  for (let x = 0; x < 90; x++) for (let z = 0; z < 80; z++) {
+    const h = ((x * 73856093) ^ (z * 19349663)) >>> 0;
+    v.set(x, 0, z, z < 20 ? 'coarse_dirt' : ['coarse_dirt', 'dirt', 'coarse_dirt', 'grass_block', 'rooted_dirt'][h % 5], z >= 20 && h % 5 === 3 ? { snowy: 'false' } : {});
+  }
+  // 鷹架舞台（舞台 x 25..63 z 3..17、袖 x 64..73）
+  stageRig(v.shift(13, 0, 2), { sx0: 12, sx1: 50, D: 2, wallTop: 7, wingFloor: 'oak_planks', stageBlock: 'spruce_planks' });
+  v.fill(25, 1, 2, 63, 9, 2, 'black_concrete');
+  v.fill(30, 4, 3, 58, 9, 3, 'wotagei:led_panel', { facing: 'south' });
+  for (const x of [24, 64]) v.fill(x, 1, 2, x, 11, 2, 'scaffolding', { bottom: 'false', distance: '0', waterlogged: 'false' });
+  v.fill(24, 11, 2, 64, 11, 2, 'wotagei:truss', { axis: 'x' });
+  for (const x of [20, 22, 66, 68]) v.fill(x, 1, 10, x, 5, 10, 'wotagei:speaker', { facing: 'south' });
+  // 無規制: 沒有柵欄。PA 帳篷（演出卓）在中後方
+  for (const [x, z] of [[40, 58], [48, 58], [40, 64], [48, 64]]) v.fill(x, 1, z, x, 3, z, 'oak_fence', { north: 'false', south: 'false', east: 'false', west: 'false', waterlogged: 'false' });
+  v.fill(40, 4, 58, 48, 4, 64, 'white_wool');
+  v.set(44, 1, 59, 'wotagei:show_console', { facing: 'north' });
+  barrel(v, 45, 1, 60);
+  v.signAt(43, 1, 60, 8, '無規制', 'ダイブ・サークル', '自己責任で');
+  v.signAt(44, 1, 76, 0, '集合場所', '野外', '開場前・終演後');
+  for (const x of [10, 78]) v.set(x, 1, 72, 'campfire', { lit: 'true', signal_fire: 'false', waterlogged: 'false', facing: 'north' });
+  // 厄介幫 5 團 × 6 人
+  const ANCHORS = [[30, 26], [44, 24], [58, 27], [36, 38], [52, 38]];
+  ANCHORS.forEach(([ax, az], g) => {
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
+      v.entity('wotagei:wota', Math.round(ax + Math.cos(a) * 2), 1, Math.round(az + Math.sin(a) * 2), { YakkaiKind: 5, Gang: g + 1 });
+    }
+  });
+  v.entity('wotagei:staff', 44, 1, 19);
+  return v;
+}
+
+for (const v of [complex(), station(), merchTents(), freeField()]) v.save(ROOT);

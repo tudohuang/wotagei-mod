@@ -83,7 +83,7 @@ tex('item/big_flag_pole', 16, 16, (x, y) => {
   if (Math.abs(cx) + Math.abs(cy) < 2.6) return W;
   return T;
 });
-for (const b of ['complex', 'station', 'merch_tents'])
+for (const b of ['complex', 'station', 'merch_tents', 'field'])
   fs.copyFileSync(path.join(A, 'textures/item/arena_blueprint.png'), path.join(A, `textures/item/${b}_blueprint.png`));
 
 // 厄介幫召集令: 黑底紅字的紙
@@ -138,7 +138,7 @@ const gen = (name, ...layers) => M(`item/${name}`, { parent: 'minecraft:item/gen
 gen('cheer_flag', 'cheer_flag', 'cheer_flag_pole');
 gen('big_flag', 'big_flag', 'big_flag_pole');
 gen('gang_call', 'gang_call');
-for (const b of ['complex', 'station', 'merch_tents']) gen(`${b}_blueprint`, `${b}_blueprint`);
+for (const b of ['complex', 'station', 'merch_tents', 'field']) gen(`${b}_blueprint`, `${b}_blueprint`);
 M('block/stage_lift', { parent: 'minecraft:block/cube_bottom_top', textures: { top: 'wotagei:block/stage_lift_top', bottom: 'wotagei:block/stage_lift_side', side: 'wotagei:block/stage_lift_side' } });
 BS('stage_lift', { variants: { '': { model: 'wotagei:block/stage_lift' } } });
 M('block/station_sign', {
@@ -169,6 +169,8 @@ shaped('station_sign', ['WGW', ' S '], { W: 'minecraft:white_concrete', G: 'mine
 
 // ================================================================== 語言
 const L = {
+  'item.wotagei.field_blueprint': ['無規制野外場設計圖', '无规制野外场设计图', 'Free-for-all Field Blueprint', '無規制野外会場設計図'],
+  'tooltip.wotagei.blueprint_field': ['土地上的鷹架舞台，全場都是厄介幫。不變暗，每分鐘全場開超大圈，塵土飛揚', '土地上的脚手架舞台，全场都是厄介帮。不变暗，每分钟全场开超大圈，尘土飞扬', 'A scaffold stage on dirt, packed with rowdy crews. No blackout; a giant circle pit every minute', '土の上の足場ステージ。客は全員厄介軍団。暗転なし、毎分巨大サークル'],
   'item.wotagei.gang_call': ['厄介幫召集令', '厄介帮召集令', 'Rowdy Crew Call', '厄介軍団召集状'],
   'tooltip.wotagei.gang_call': ['對地面右鍵: 叫來 6 人的厄介幫（MIX、開圈、衝浪、二踏、孔雀打藝，散場後在場外一起右上左下）', '对地面右键：叫来 6 人的厄介帮（MIX、开圈、冲浪、二踏、孔雀打艺，散场后在场外一起右上左下）', 'Use on the ground to call a 6-person rowdy crew (MIX, circle pit, crowd surf, two-step, kujaku)', '地面に使うと 6 人の厄介軍団が来る（MIX・サークル・ダイブ・ツーステ・孔雀）'],
   'message.wotagei.gang_called': ['厄介幫「%s」到場了', '厄介帮「%s」到场了', 'The rowdy crew "%s" has arrived', '厄介軍団「%s」が来た'],

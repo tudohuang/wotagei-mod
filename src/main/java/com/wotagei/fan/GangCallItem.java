@@ -22,6 +22,10 @@ public class GangCallItem extends Item {
 	private static final String[] SLOGANS = {"全通", "最前管理", "推し命", "MIX命", "地下最強", "厄介上等", "沸騰"};
 	public static final int SIZE = 6;
 
+	public static String slogan(int gang) {
+		return SLOGANS[Math.floorMod(gang, SLOGANS.length)];
+	}
+
 	public GangCallItem(Properties p) {
 		super(p);
 	}
@@ -32,7 +36,7 @@ public class GangCallItem extends Item {
 		if (!(level instanceof ServerLevel sl)) return InteractionResult.SUCCESS;
 		BlockPos at = ctx.getClickedPos().above();
 		int gang = 1 + sl.random.nextInt(Integer.MAX_VALUE - 1);
-		String slogan = SLOGANS[sl.random.nextInt(SLOGANS.length)];
+		String slogan = slogan(gang);
 		for (int i = 0; i < SIZE; i++) {
 			WotaMob m = WotageiMod.WOTA.create(sl);
 			if (m == null) continue;

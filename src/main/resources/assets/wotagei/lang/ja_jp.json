@@ -489,5 +489,7 @@
   "subtitles.wotagei.wota.towel": "ヲタ：タオル回せ！",
   "item.wotagei.gang_call": "厄介軍団召集状",
   "tooltip.wotagei.gang_call": "地面に使うと 6 人の厄介軍団が来る（MIX・サークル・ダイブ・ツーステ・孔雀）",
-  "message.wotagei.gang_called": "厄介軍団「%s」が来た"
+  "message.wotagei.gang_called": "厄介軍団「%s」が来た",
+  "item.wotagei.field_blueprint": "無規制野外会場設計図",
+  "tooltip.wotagei.blueprint_field": "土の上の足場ステージ。客は全員厄介軍団。暗転なし、毎分巨大サークル"
 }
