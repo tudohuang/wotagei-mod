@@ -71,7 +71,9 @@ public final class ShowManager {
 		List<BlockPos> sparks = new ArrayList<>();
 		/** 這段折了 UO（客席的海也變亮橘） */
 		boolean uoLit;
-		long chorusUntil;
+		public long chorusUntil;
+		/** 全場ジャンプ: 到這個 tick 為止大家一起跳 */
+		public long jumpUntil;
 		public boolean free() {
 			return rig != null && rig.free();
 		}
@@ -757,6 +759,10 @@ public final class ShowManager {
 				later(level, 80, l -> { if (s.auto == id) for (BlockPos p : s.sparks) effect(l, p, false); });
 			}
 			case "chorus" -> chorus(level, s, c.arg());
+			case "jump" -> {
+				s.jumpUntil = level.getGameTime() + 160;
+				for (WotaMob w : wotas(level, s.pos)) if (level.random.nextInt(4) == 0) FanNetwork.shout(w, "跳べ！！");
+			}
 			case "towel" -> towel(level, s, on);
 			case "lift" -> {
 				for (BlockPos p : owned(s.pos, findBlocks(level, s.pos, FanContent.STAGE_LIFT))) StageLiftBlock.trigger(level, p, on);

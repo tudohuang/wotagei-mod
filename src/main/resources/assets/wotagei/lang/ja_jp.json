@@ -537,5 +537,8 @@
   "message.wotagei.rec_on": "● 録画開始: 押したキューをセトリに記録",
   "message.wotagei.rec_off": "○ 録画停止",
   "message.wotagei.rec_saved": "録画版セトリを入手！演出卓に使うと再現できる",
-  "item.wotagei.setlist_recorded": "セットリスト（録画版）"
+  "item.wotagei.setlist_recorded": "セットリスト（録画版）",
+  "move.wotagei.headbang": "ヘドバン",
+  "move.wotagei.jump": "ジャンプ",
+  "move.wotagei.updraft": "上昇気流"
 }

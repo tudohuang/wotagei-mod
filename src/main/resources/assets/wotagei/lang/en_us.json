@@ -537,5 +537,8 @@
   "message.wotagei.rec_on": "● Recording: your cues go into the setlist",
   "message.wotagei.rec_off": "○ Recording stopped",
   "message.wotagei.rec_saved": "Recorded setlist added to your inventory: use it on the console to replay",
-  "item.wotagei.setlist_recorded": "Setlist (Recorded)"
+  "item.wotagei.setlist_recorded": "Setlist (Recorded)",
+  "move.wotagei.headbang": "Headbang",
+  "move.wotagei.jump": "Jump",
+  "move.wotagei.updraft": "Updraft"
 }

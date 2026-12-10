@@ -107,6 +107,7 @@ public final class ShowProgram {
 		device("rain", "銀テ雨", "彩帶雨", "彩带雨", "tape_rain", "taperain");
 		device("towel", "タオル回し", "甩毛巾", "毛巾", "タオル", "towel");
 		device("lift", "升降台", "セリ", "lift");
+		device("jump", "ジャンプ", "全場跳", "跳", "jump");
 		device("spark", "冷焰火", "冷煙火", "コールドスパーク", "スパーク", "spark");
 	}
 
@@ -197,6 +198,7 @@ public final class ShowProgram {
 					case "burst" -> "銀テ";
 					case "rain" -> "銀テ雨";
 					case "spark" -> "冷焰火";
+					case "jump" -> "ジャンプ";
 					case "chorus" -> ("合唱 " + c.arg()).trim();
 					case "towel" -> "毛巾 " + c.arg().toUpperCase(Locale.ROOT);
 					case "lift" -> "升降台 " + c.arg().toUpperCase(Locale.ROOT);
@@ -359,7 +361,7 @@ public final class ShowProgram {
 					else if (OFF.contains(nx)) { sw = "off"; j++; }
 				}
 				switch (dev[0]) {
-					case "pyro", "burst", "rain", "spark" -> step.cues.add(new Cue(at, dev[0], ""));
+					case "pyro", "burst", "rain", "spark", "jump" -> step.cues.add(new Cue(at, dev[0], ""));
 					default -> step.cues.add(new Cue(at, dev[0], sw == null ? "on" : sw));
 				}
 				continue;

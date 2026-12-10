@@ -484,6 +484,50 @@ const ease = {
   in: t => t * t,
 };
 
+
+// ヘドバン（ヘッドバンギング）: 每拍用力點頭、上半身一起前彎，雙手握拳在腰前（螢光棒朝下）
+MOVES.headbang = (() => {
+  const k = [];
+  const beats = 4;
+  for (let i = 0; i < beats; i++) {
+    k.push({ b: i, torso: T(0, 30, 0), head: H(50, 0), ra: d(-25, -40), la: d(25, -40), ease: 'out', dur: 0.3, ...WIDE });
+    k.push({ b: i + 0.5, torso: T(0, 2, 0), head: H(-18, 0), ra: d(-25, -25), la: d(25, -25), ease: 'smooth', dur: 0.45, ...WIDE });
+  }
+  return { bpm: 180, beats, keys: k };
+})();
+
+// ジャンプ: 每拍原地跳，雙手跟著舉高（落地時收回肩膀）
+MOVES.jump = (() => {
+  const k = [];
+  const beats = 4;
+  for (let i = 0; i < beats; i++) {
+    k.push({ b: i, ra: d(-30, 20), la: d(30, 20), torso: T(0, 8, 0), head: H(0, 0), ease: 'smooth', dur: 0.3, ...STANCE });
+    k.push({ b: i + 0.5, ra: d(-15, 80), la: d(15, 80), torso: T(0, -6, 0), head: H(-20, 0), ease: 'out', dur: 0.4, rl: d(-90, -82), ll: d(90, -82) });
+    k.push({ b: i, hop: 0, ease: 'smooth', dur: 0.3 });
+    k.push({ b: i + 0.5, hop: 9, ease: 'out', dur: 0.4 });
+  }
+  return { bpm: 160, beats, keys: k };
+})();
+
+// 上昇気流: 雙手從腰下開始，一邊畫螺旋一邊往上升，最後直直舉到頭頂（光軌像往上捲的氣流）
+MOVES.updraft = (() => {
+  const k = [];
+  const beats = 8, steps = 32;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, b = beats * t;
+    const rise = t < 0.85 ? t / 0.85 : 1;
+    const el = -50 + 135 * rise;
+    const sw = (1 - rise) * 38 + 6;
+    const a = 2 * Math.PI * 3 * t;
+    k.push({ b, ra: d(-22 + sw * Math.sin(a), Math.min(86, el + 10 * Math.cos(a))), la: d(22 - sw * Math.sin(a), Math.min(86, el + 10 * Math.cos(a))),
+      torso: T(0, 14 - 22 * rise, 0), head: H(10 - 35 * rise, 0), ease: 'linear', ...STANCE });
+  }
+  k.push({ b: 0, hop: 0, ease: 'smooth', dur: 0.5 });
+  k.push({ b: 6.8, hop: 0, ease: 'smooth', dur: 0.3 });
+  k.push({ b: 7.3, hop: 6, ease: 'out', dur: 0.4 });
+  return { bpm: 150, beats, keys: k };
+})();
+
 function slerpDir(a, b, t) {
   const c = Math.max(-1, Math.min(1, P.dot(a, b)));
   const ang = Math.acos(c);

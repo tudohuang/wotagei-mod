@@ -222,6 +222,9 @@ shaped('station_sign', ['WGW', ' S '], { W: 'minecraft:white_concrete', G: 'mine
 
 // ================================================================== 語言
 const L = {
+  'move.wotagei.headbang': ['ヘドバン（甩頭）', 'ヘドバン（甩头）', 'Headbang', 'ヘドバン'],
+  'move.wotagei.jump': ['ジャンプ（跳）', 'ジャンプ（跳）', 'Jump', 'ジャンプ'],
+  'move.wotagei.updraft': ['上昇気流（光軌往上捲）', '上昇気流（光轨往上卷）', 'Updraft', '上昇気流'],
   'key.wotagei.live_console': ['即時操控台', '实时操控台', 'Live Console', 'ライブ卓'],
   'message.wotagei.console_far': ['附近沒有演出卓（要在演出範圍內）', '附近没有演出控制台（要在演出范围内）', 'No show console nearby', '近くに演出卓がない'],
   'message.wotagei.rec_on': ['● 錄製開始：接下來按的都會記進節目單', '● 录制开始：接下来按的都会记进节目单', '● Recording: your cues go into the setlist', '● 録画開始: 押したキューをセトリに記録'],

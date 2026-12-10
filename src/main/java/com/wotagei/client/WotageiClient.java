@@ -63,7 +63,7 @@ public final class WotageiClient {
 		// 發光部分全亮: 模型 JSON 的 forge_data（tools/forge-emissive.js）
 
 		modBus.addListener((net.minecraftforge.client.event.RegisterParticleProvidersEvent e) ->
-				e.registerSpriteSet(WotageiMod.GLOW_TRAIL, sprites -> (options, level, x, y, z, dx, dy, dz) -> new GlowTrailParticle(level, x, y, z, options, sprites)));
+				e.registerSpriteSet(WotageiMod.GLOW_TRAIL, sprites -> (options, level, x, y, z, dx, dy, dz) -> new GlowTrailParticle(level, x, y, z, dx, dy, dz, options, sprites)));
 
 		// 按鍵: G = 空手打ヲタ芸（開始/停止），蹲下 + G = 下一招；R = 孔雀換顏色
 		danceKey = new KeyMapping("key.wotagei.dance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, "category.wotagei");
@@ -194,8 +194,8 @@ public final class WotageiClient {
 					WotaMoves.pose(move, (t - 1 + f) * rate, POSE);
 					float yaw = Mth.rotLerp(f, player.yBodyRotO, player.yBodyRot);
 					double x = Mth.lerp(f, player.xo, player.getX()), y = Mth.lerp(f, player.yo, player.getY()), z = Mth.lerp(f, player.zo, player.getZ());
-					if (rightGlow) trail(level, right, true, yaw, x, y, z, time, scale);
-					if (leftGlow) trail(level, left, false, yaw, x, y, z, time, scale);
+					if (rightGlow) trail(level, right, true, yaw, x, y, z, time, scale, move);
+					if (leftGlow) trail(level, left, false, yaw, x, y, z, time, scale, move);
 				}
 			}
 		}
@@ -205,17 +205,22 @@ public final class WotageiClient {
 		return stack.getItem() instanceof GlowstickItem g && g.brightness(stack, time) > 0.05f;
 	}
 
-	private static void trail(ClientLevel level, ItemStack held, boolean rightArm, float yaw, double x, double y, double z, long time, float scale) {
+	private static void trail(ClientLevel level, ItemStack held, boolean rightArm, float yaw, double x, double y, double z, long time, float scale, int move) {
 		GlowstickItem item = (GlowstickItem) held.getItem();
 		float b = item.brightness(held, time);
 		int color = item.glowColor(held, time);
 		// 雨中: 光暈在雨滴裡暈開（大一點、淡一點、留久一點）
 		boolean rain = level.isRainingAt(net.minecraft.core.BlockPos.containing(x, y + 1.6, z));
+		boolean updraft = move == WotaMoves.UPDRAFT;
 		GlowTrailOptions opts = new GlowTrailOptions(color, 0.18f * item.trailSize() * (0.5f + 0.5f * b) * (rain ? 1.9f : 1f),
-				0.85f * Math.min(1f, b + 0.2f) * (rain ? 0.5f : 1f), rain ? 16 : 10);
+				0.85f * Math.min(1f, b + 0.2f) * (rain ? 0.5f : 1f), updraft ? 28 : rain ? 16 : 10);
 		for (float[] pt : item.trailPoints()) {
 			Vector3f p = WotaMoves.stickPoint(POSE, rightArm, yaw, pt[0], pt[1], scale);
-			level.addParticle(opts, x + p.x, y + p.y, z + p.z, 0, 0, 0);
+			if (updraft) {
+				// 上昇気流: 光軌往上捲（一點點旋轉）
+				double a = (time % 40) / 40.0 * Math.PI * 2 + (rightArm ? 0 : Math.PI);
+				level.addParticle(opts, x + p.x, y + p.y, z + p.z, Math.cos(a) * 0.012, 0.055, Math.sin(a) * 0.012);
+			} else level.addParticle(opts, x + p.x, y + p.y, z + p.z, 0, 0, 0);
 		}
 	}
 

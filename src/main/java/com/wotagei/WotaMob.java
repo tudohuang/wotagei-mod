@@ -1039,8 +1039,12 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 			} else if (mob.kind() == GANG && !show.towel) {
 				mob.gangTick(show);
 			} else {
-				int move = show.towel ? WotaMoves.TOWEL_SPIN : mob.kind() == CASUAL ? WotaMoves.PENLIGHT : show.move;
+				long now = mob.level().getGameTime();
+				boolean jumping = now < show.jumpUntil;
+				int move = show.towel ? WotaMoves.TOWEL_SPIN : jumping ? WotaMoves.JUMP : mob.kind() == CASUAL ? WotaMoves.PENLIGHT : show.move;
 				if (mob.danceMove() != move || mob.entityData.get(DATA_START) != show.start) mob.startDance(move, show.start);
+				// 副歌（合唱）時: 真的跳起來（每個人稍微錯開）
+				if (!jumping && now < show.chorusUntil && mob.onGround() && (now + mob.getId() % 3) % 9 == 0) mob.getJumpControl().jump();
 			}
 		}
 	}

@@ -39,12 +39,12 @@ public class LiveConsoleScreen extends Screen {
 		addRenderableWidget(btn(uo ? "UO ✔ (U)" : "UO ✘ (U)", x0 + 272, y, 48, 24, () -> { uo = !uo; init(); }));
 		y += 34;
 		String[][] fx = {{"burst", "", "銀テ (Q)"}, {"rain", "", "銀テ雨 (W)"}, {"pyro", "", "炎 (E)"}, {"spark", "", "冷焰火 (R)"},
-				{"fog", "", "煙 (F)"}, {"light", "", "照明 (L)"}, {"towel", "", "毛巾 (T)"}, {"lift", "", "升降台 (Y)"}};
+				{"fog", "", "煙 (F)"}, {"light", "", "照明 (L)"}, {"towel", "", "毛巾 (T)"}, {"lift", "", "升降台 (Y)"}, {"jump", "", "ジャンプ (J)"}};
 		for (int i = 0; i < fx.length; i++) {
 			String[] f = fx[i];
 			addRenderableWidget(btn(f[2] + state(f[0]), x0 + (i % 4) * 80, y + (i / 4) * 24, 78, 22, () -> fx(f[0])));
 		}
-		y += 54;
+		y += 78;
 		addRenderableWidget(btn("招式：" + Component.translatable(WotaMoves.translationKey(move)).getString(), x0, y, 200, 20, () -> { move = SetlistEditorScreen.nextMove(move, false); init(); }));
 		addRenderableWidget(btn("換招 (M)", x0 + 204, y, 116, 20, () -> send("move", Integer.toString(move))));
 		y += 24;
@@ -108,6 +108,7 @@ public class LiveConsoleScreen extends Screen {
 			case GLFW.GLFW_KEY_L -> fx("light");
 			case GLFW.GLFW_KEY_T -> fx("towel");
 			case GLFW.GLFW_KEY_Y -> fx("lift");
+			case GLFW.GLFW_KEY_J -> fx("jump");
 			case GLFW.GLFW_KEY_M -> send("move", Integer.toString(move));
 			case GLFW.GLFW_KEY_SPACE -> send("next", "");
 			default -> { return super.keyPressed(key, scan, mods); }

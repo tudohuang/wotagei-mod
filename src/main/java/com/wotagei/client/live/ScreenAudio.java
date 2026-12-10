@@ -107,10 +107,21 @@ public final class ScreenAudio {
 			super(SoundEvent.createVariableRangeEvent(WotageiMod.id(key)), SoundSource.RECORDS, RandomSource.create());
 			x = pos.x; y = pos.y; z = pos.z;
 			looping = false;
-			attenuation = SoundInstance.Attenuation.LINEAR;
+			// 距離衰減自己算（原版的線性衰減在大場館後排會整個聽不到）
+			attenuation = SoundInstance.Attenuation.NONE;
 			this.speakers = speakers;
-			this.range = (int) Math.min(160, RANGE * 0.7f + speakers * 6);
+			this.range = (int) Math.min(200, Math.max(64, 40 + speakers * 10));
 			this.volume = this.baseVolume = Math.min(1f, 0.55f + speakers * 0.06f);
+		}
+
+		/** 前 20 格全音量；之後到 range 慢慢降到 40%（場館最後面也聽得到）；超過 range 再 24 格內淡出 */
+		private float falloff() {
+			var pl = net.minecraft.client.Minecraft.getInstance().player;
+			if (pl == null) return 1f;
+			double d = Math.sqrt(pl.distanceToSqr(x, y, z));
+			if (d <= 20) return 1f;
+			if (d <= range) return (float) (1 - 0.6 * (d - 20) / Math.max(1, range - 20));
+			return (float) Math.max(0, 0.4 * (1 - (d - range) / 24));
 		}
 
 		void moveTo(Vec3 p) {
@@ -131,7 +142,7 @@ public final class ScreenAudio {
 		@Override
 		public void tick() {
 			if (!BY_KEY.containsKey(key)) stop();
-			float target = System.currentTimeMillis() < duckUntil ? baseVolume * 0.3f : baseVolume;
+			float target = (System.currentTimeMillis() < duckUntil ? baseVolume * 0.3f : baseVolume) * falloff();
 			volume += (target - volume) * 0.15f;
 		}
 	}

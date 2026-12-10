@@ -223,7 +223,7 @@ public final class FanNetwork {
 		Net.s2c(Tempo.class, Tempo::read);
 
 		Net.c2s(LiveCue.class, LiveCue::read, (msg, player) -> {
-			if (java.util.Set.of("color", "move", "light", "house", "fog", "pyro", "burst", "rain", "spark", "chorus", "towel", "lift", "rec", "next").contains(msg.action()))
+			if (java.util.Set.of("color", "move", "light", "house", "fog", "pyro", "burst", "rain", "spark", "chorus", "towel", "lift", "rec", "next", "jump").contains(msg.action()))
 				ShowManager.liveCue(player, msg.action(), msg.arg());
 		});
 		Net.c2s(PitKey.class, PitKey::read, (msg, player) -> {

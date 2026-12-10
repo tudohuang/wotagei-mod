@@ -12,7 +12,7 @@ public final class WotaMoves {
 	/** 招式順序（蹲下+右鍵 依序切換）。新增招式: 把動作檔放進 motions 資料夾，名字加在這裡，lang 加 move.wotagei.<名字> */
 	private static final String[] BUILTIN = {"romance", "thunder_snake", "oad", "muramasa", "amaterasu", "two_step", "mocap",
 			"penlight", "kecha", "circle_pit", "mosh", "lift", "dive",
-			"uo_guruguru", "kujaku_raise", "rail_lean", "uchiwa_raise", "towel_spin", "back_pose", "towel_back"};
+			"uo_guruguru", "kujaku_raise", "rail_lean", "uchiwa_raise", "towel_spin", "back_pose", "towel_back", "headbang", "jump", "updraft"};
 	/** 內建招式數；之後是玩家放在 <遊戲資料夾>/wotagei/motions/ 的自訂動作檔（依檔名排序） */
 	public static final int BUILTIN_COUNT = BUILTIN.length;
 	private static final String[] NAMES = withCustom();
@@ -42,6 +42,8 @@ public final class WotaMoves {
 	public static final int UO_GURUGURU = 13, KUJAKU_RAISE = 14, RAIL_LEAN = 15, UCHIWA_RAISE = 16, TOWEL_SPIN = 17;
 	/** 終演後的場外背影照: 右手上左手下、雙手拉開毛巾 */
 	public static final int BACK_POSE = 18, TOWEL_BACK = 19;
+	/** ヘドバン、ジャンプ、上昇気流（v2.11 加的一般招式） */
+	public static final int HEADBANG = 20, JUMP = 21, UPDRAFT = 22;
 
 	/** 編舞 BPM（0 = 不能調速） */
 	public static float bpm(int move) {
@@ -69,6 +71,9 @@ public final class WotaMoves {
 	public static int[] standardMoves() {
 		java.util.List<Integer> l = new java.util.ArrayList<>();
 		for (int i = 0; i < STANDARD_COUNT; i++) if (available(i)) l.add(i);
+		l.add(HEADBANG);
+		l.add(JUMP);
+		l.add(UPDRAFT);
 		for (int i = BUILTIN_COUNT; i < COUNT; i++) if (available(i)) l.add(i);
 		l.add(BACK_POSE);   // 背影照的姿勢也能自己擺
 		return l.stream().mapToInt(Integer::intValue).toArray();
@@ -92,6 +97,9 @@ public final class WotaMoves {
 	public static int mobMove(int n) {
 		java.util.List<Integer> l = new java.util.ArrayList<>();
 		for (int i = 0; i < MOB_COUNT; i++) if (available(i)) l.add(i);
+		l.add(JUMP);
+		l.add(UPDRAFT);
+		l.add(HEADBANG);
 		return l.get(Math.floorMod(n, l.size()));
 	}
 

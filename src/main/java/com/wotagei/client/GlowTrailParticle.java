@@ -11,11 +11,13 @@ import net.minecraft.client.renderer.LightTexture;
 public class GlowTrailParticle extends TextureSheetParticle {
 	private final float baseSize, baseAlpha;
 
-	public GlowTrailParticle(ClientLevel level, double x, double y, double z, GlowTrailOptions options, SpriteSet sprites) {
+	public GlowTrailParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, GlowTrailOptions options, SpriteSet sprites) {
 		super(level, x, y, z);
-		this.xd = 0;
-		this.yd = 0;
-		this.zd = 0;
+		// 一般光軌停在原地；上昇気流的光軌會往上飄
+		this.xd = dx;
+		this.yd = dy;
+		this.zd = dz;
+		this.friction = 0.97f;
 		this.gravity = 0;
 		this.hasPhysics = false;
 		this.lifetime = Math.max(1, options.lifetime());
