@@ -510,5 +510,22 @@
   "title.wotagei.camera_sub": "Appeal within 5 s: raise an uchiwa / flag / towel, or hold your ita-bag / badge",
   "title.wotagei.fansa": "Fan service!",
   "title.wotagei.fansa_sub": "Your oshi looked your way! (+1 badge)",
-  "announce.wotagei.camera": "%s is on the big screen!"
+  "announce.wotagei.camera": "%s is on the big screen!",
+  "item.wotagei.fes_blueprint": "Festival Grounds Blueprint",
+  "item.wotagei.oshi_note": "Oshi Diary",
+  "tooltip.wotagei.oshi_note": "Auto-logs every show you attend. Shows: %s (right-click to read)",
+  "message.wotagei.note_logged": "Oshi diary: show #%s logged",
+  "message.wotagei.note_header": "── Oshi Diary (%s shows) ──",
+  "message.wotagei.note_empty": "Still empty. Go see a show!",
+  "title.wotagei.w_encore": "Double Encore!",
+  "title.wotagei.w_encore_sub": "They came back! One more song!",
+  "call.wotagei.w_encore": "One more time!",
+  "announce.wotagei.w_encore_no": "Today's show has ended. Thank you!",
+  "advancement.wotagei.w_encore": "Double Encore",
+  "advancement.wotagei.w_encore.desc": "Keep calling after the encore until they come back",
+  "advancement.wotagei.jizo": "The Statue Moved",
+  "advancement.wotagei.jizo.desc": "Hand a glowstick to a motionless “jizo” fan",
+  "kujaku.wotagei.strobe": "Strobe (white)",
+  "kujaku.wotagei.strobe_rainbow": "Strobe (rainbow)",
+  "block.wotagei.photo_panel": "Photo Panel"
 }

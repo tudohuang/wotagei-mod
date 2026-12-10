@@ -510,5 +510,22 @@
   "title.wotagei.camera_sub": "5 秒內推しアピール（舉うちわ・旗・タオル，或拿痛バ／缶バッジ）",
   "title.wotagei.fansa": "ファンサもらった！",
   "title.wotagei.fansa_sub": "推しがこっちを見た…！（缶バッジ 1 個）",
-  "announce.wotagei.camera": "大螢幕現在拍到 %s！"
+  "announce.wotagei.camera": "大螢幕現在拍到 %s！",
+  "item.wotagei.fes_blueprint": "対バン・フェス會場設計圖",
+  "item.wotagei.oshi_note": "推し活手帳",
+  "tooltip.wotagei.oshi_note": "帶在身上看完一場會自動記錄。參戰 %s 場（右鍵翻閱）",
+  "message.wotagei.note_logged": "推し活手帳: 第 %s 場參戰記錄好了",
+  "message.wotagei.note_header": "── 推し活手帳（共 %s 場）──",
+  "message.wotagei.note_empty": "還是空白的。去看一場吧！",
+  "title.wotagei.w_encore": "Wアンコール！",
+  "title.wotagei.w_encore_sub": "喊回來了！再一首！",
+  "call.wotagei.w_encore": "もう一回！",
+  "announce.wotagei.w_encore_no": "本日の公演はすべて終了いたしました。",
+  "advancement.wotagei.w_encore": "Wアンコール",
+  "advancement.wotagei.w_encore.desc": "安可結束後繼續喊，把演出者喊回來",
+  "advancement.wotagei.jizo": "地蔵が沸いた",
+  "advancement.wotagei.jizo.desc": "把螢光棒塞給一動也不動的地蔵ヲタ",
+  "kujaku.wotagei.strobe": "頻閃（白）",
+  "kujaku.wotagei.strobe_rainbow": "頻閃（彩虹）",
+  "block.wotagei.photo_panel": "寫真パネル（圖片看板）"
 }

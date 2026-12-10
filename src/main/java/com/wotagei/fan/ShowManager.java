@@ -81,6 +81,9 @@ public final class ShowManager {
 		}
 		/** 全場タオル回し中（換下一首自動收） */
 		public boolean towel;
+		/** Wアンコール: 這場已經等過了／等到這個時間（ms）再決定 */
+		public boolean wDone, wHappened;
+		public long wUntil;
 
 		public int step() { return step; }
 
@@ -450,6 +453,9 @@ public final class ShowManager {
 		s.auto = ++autoIds;
 		s.song = 0;
 		s.step = -1;
+		s.wDone = false;
+		s.wHappened = false;
+		s.wUntil = 0;
 		s.queueIndex = 0;
 		if (s.phase != IDLE) enter(level, s, IDLE);
 		lever(level, s.rig.house(), true);
@@ -479,6 +485,7 @@ public final class ShowManager {
 
 	private static void runAuto(ServerLevel level, Show s) {
 		if (s.auto == 0 || s.program == null || s.step < 0) return;
+		if (s.wUntil > 0) { wEncoreTick(level, s); return; }
 		var st = s.program.steps.get(s.step);
 		long el = System.currentTimeMillis() - s.stepStart;
 		while (s.nextCue < s.cues.size() && s.cues.get(s.nextCue).atMs() <= el) fire(level, s, s.cues.get(s.nextCue++));
@@ -498,14 +505,66 @@ public final class ShowManager {
 		s.cues.add(i, c);
 	}
 
+	/** 推し活手帳: 終演時幫場內帶著手帳的玩家記一筆 */
+	private static void noteShow(ServerLevel level, Show s) {
+		List<String> titles = new ArrayList<>();
+		for (var st : s.program.steps) if (st.kind == ShowProgram.Kind.SONG) titles.add(st.title.isEmpty() ? "?" : st.title);
+		String setlist = titles.size() <= 4 ? String.join(" / ", titles) : String.join(" / ", titles.subList(0, 3)) + " … " + titles.get(titles.size() - 1);
+		String line = "Day " + LotteryManager.today(level) + "｜" + titles.size() + "曲" + (s.wHappened ? "｜Wアンコール！" : "") + (s.rig.free() ? "｜無規制" : "") + "｜" + setlist;
+		for (ServerPlayer p : audience(level, s.pos)) OshiNoteItem.record(p, line);
+	}
+
+	/** 最後一首安可之後的下一步（終演或退場）: 要不要先等 Wアンコール */
+	private static int lastEncoreSong(Show s) {
+		for (int i = s.step - 1; i >= 0; i--) {
+			var st = s.program.steps.get(i);
+			if (st.kind == ShowProgram.Kind.SONG) return st.encore ? i : -1;
+		}
+		return -1;
+	}
+
+	/** Wアンコール: 安可結束後 15 秒，全場繼續喊。玩家越多人在揮，越有機會再加一首（最後一首安可曲重來） */
+	private static void wEncoreTick(ServerLevel level, Show s) {
+		if (System.currentTimeMillis() < s.wUntil) return;
+		s.wUntil = 0;
+		int fans = 0;
+		for (ServerPlayer p : audience(level, s.pos)) if (p.isUsingItem() || com.wotagei.WotaDance.of(p) != null) fans++;
+		float chance = 0.25f + 0.2f * fans;
+		int again = lastEncoreSong(s);
+		if (again >= 0 && level.random.nextFloat() < chance) {
+			for (ServerPlayer p : audience(level, s.pos)) {
+				LotteryManager.title(p, Component.translatable("title.wotagei.w_encore").withStyle(ChatFormatting.GOLD), Component.translatable("title.wotagei.w_encore_sub").withStyle(ChatFormatting.WHITE));
+				com.wotagei.live.LiveAdvancements.award(p, "w_encore");
+			}
+			s.wHappened = true;
+			s.step = again - 1;
+		} else {
+			announce(level, s.pos, "speaker.wotagei.kage", "announce.wotagei.w_encore_no");
+		}
+		nextStep(level, s);
+	}
+
 	private static void nextStep(ServerLevel level, Show s) {
 		s.step++;
+		if (!s.wDone && (s.step >= s.program.steps.size() || s.program.steps.get(s.step).kind == ShowProgram.Kind.EXIT) && lastEncoreSong(s) >= 0) {
+			// 安可最後一首剛結束: 燈暗下來，大家繼續喊（Wアンコール待ち）
+			s.wDone = true;
+			s.step--;
+			s.wUntil = System.currentTimeMillis() + 15_000;
+			com.wotagei.live.ScreenManager.play(level, s.screens, null, 0);
+			lever(level, s.rig.lights(), false);
+			enter(level, s, ENCORE_CALL);
+			for (WotaMob m : wotas(level, s.pos)) FanNetwork.shout(m, "call.wotagei.w_encore");
+			for (int k = 1; k < 7; k++) later(level, k * 40, l -> { for (WotaMob m : wotas(l, s.pos)) if (l.random.nextInt(3) == 0) FanNetwork.shout(m, "call.wotagei.w_encore"); });
+			return;
+		}
 		s.stepStart = System.currentTimeMillis();
 		s.nextCue = 0;
 		s.autoBurst = false;
 		Rig rig = s.rig;
 		if (s.step >= s.program.steps.size()) {
 			com.wotagei.live.ScreenManager.play(level, s.screens, null, 0);
+			noteShow(level, s);
 			// 終演後: 場外拍背影照 1 分鐘，2 分鐘後大家慢慢走回場內
 			s.photoUntil = level.getGameTime() + 1200;
 			s.returnAt = level.getGameTime() + 2400;

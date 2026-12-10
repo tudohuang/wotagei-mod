@@ -86,6 +86,7 @@ public final class FanClient {
 		});
 		modBus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
 			e.registerEntityRenderer(FanContent.ITASHA, ItashaRenderer::new);
+			e.registerBlockEntityRenderer(FanContent.PHOTO_PANEL_BE, ctx -> new PhotoPanelRenderer());
 			e.registerBlockEntityRenderer(FanContent.FLOWER_STAND_BE, ctx -> new FlowerStandRenderer());
 			e.registerBlockEntityRenderer(FanContent.OSHI_SHELF_BE, ctx -> new OshiShelfRenderer());
 		});
@@ -162,6 +163,7 @@ public final class FanClient {
 		FanHooks.openUchiwa = hand -> Minecraft.getInstance().setScreen(new UchiwaScreen(hand));
 		FanHooks.openSetlist = hand -> Minecraft.getInstance().setScreen(new SetlistEditorScreen(hand));
 		FanHooks.openDesign = hand -> Minecraft.getInstance().setScreen(new DesignScreen(hand));
+		FanHooks.openPhotoPanel = pos -> Minecraft.getInstance().setScreen(new PhotoPanelScreen(pos));
 		FanHooks.openFlowerStand = pos -> Minecraft.getInstance().setScreen(new FlowerStandScreen(pos));
 		FanHooks.openCallChart = pos -> Minecraft.getInstance().setScreen(new CallChartScreen(pos));
 		FanHooks.openTradeBoard = pos -> Minecraft.getInstance().setScreen(new TradeScreen(pos));

@@ -53,9 +53,11 @@ public final class FanContent {
 	public static Block HALL_FLOOR, VENUE_TURF, VENUE_PAVING, ARENA_SEAT;
 	public static net.minecraft.world.effect.MobEffect EXPEDITION_FATIGUE;
 	public static BlockEntityType<FlowerStandBlockEntity> FLOWER_STAND_BE;
+	public static BlockEntityType<PhotoPanelBlockEntity> PHOTO_PANEL_BE;
+	public static Block PHOTO_PANEL;
 	public static BlockEntityType<OshiShelfBlockEntity> OSHI_SHELF_BE;
 
-	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, GANG_CALL, KAIZOU, BD, SENKOU_TICKET, ITASHA_KIT, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT, FIELD_BLUEPRINT;
+	public static Item ITA_BAG, UCHIWA, OSHI_TOWEL, HAPPI, LIVE_TEE, BINOCULARS, CHEER_FLAG, BIG_FLAG, GANG_CALL, KAIZOU, BD, SENKOU_TICKET, ITASHA_KIT, OSHI_NOTE, COMPLEX_BLUEPRINT, STATION_BLUEPRINT, MERCH_TENTS_BLUEPRINT, FIELD_BLUEPRINT, FES_BLUEPRINT;
 	public static Block STAGE_LIFT, STATION_SIGN;
 	public static net.minecraft.world.entity.EntityType<ItashaEntity> ITASHA;
 	public static SimpleParticleType CONFETTI, FOG;
@@ -80,6 +82,7 @@ public final class FanContent {
 
 	public static void init(IEventBus modBus) {
 		Reg.on(Registries.BLOCK, () -> {
+			PHOTO_PANEL = block("photo_panel", new PhotoPanelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SNOW).strength(0.5f).sound(SoundType.WOOD).noOcclusion().noCollission()));
 			FLOWER_STAND = block("flower_stand", new FlowerStandBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).strength(0.8f).sound(SoundType.AZALEA_LEAVES).noOcclusion()));
 			OSHI_SHELF = block("oshi_shelf", new OshiShelfBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f).sound(SoundType.WOOD).noOcclusion()));
 			SHOW_CONSOLE = block("show_console", new ShowConsoleBlock(machine().lightLevel(s -> 4)));
@@ -105,6 +108,8 @@ public final class FanContent {
 			CHEKI_BOOTH = block("cheki_booth", new ChekiBoothBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_PINK).strength(2f).sound(SoundType.WOOD).noOcclusion()));
 		});
 		Reg.on(Registries.BLOCK_ENTITY_TYPE, () -> {
+			PHOTO_PANEL_BE = Reg.register(Registries.BLOCK_ENTITY_TYPE, "photo_panel",
+					BlockEntityType.Builder.of(PhotoPanelBlockEntity::new, PHOTO_PANEL).build(null));
 			FLOWER_STAND_BE = Reg.register(Registries.BLOCK_ENTITY_TYPE, "flower_stand",
 					BlockEntityType.Builder.of(FlowerStandBlockEntity::new, FLOWER_STAND).build(null));
 			OSHI_SHELF_BE = Reg.register(Registries.BLOCK_ENTITY_TYPE, "oshi_shelf",
@@ -125,6 +130,7 @@ public final class FanContent {
 			CHEER_FLAG = item("cheer_flag", new FlagItem(1.3f, 0.7f, 0.45f, 0xE83A7A, new Item.Properties().stacksTo(1)));
 			BIG_FLAG = item("big_flag", new FlagItem(4.2f, 2.2f, 1.5f, 0x3AC8E8, new Item.Properties().stacksTo(1)));
 			ITASHA_KIT = item("itasha_kit", new ItashaItem(new Item.Properties().stacksTo(1)));
+			OSHI_NOTE = item("oshi_note", new OshiNoteItem(new Item.Properties().stacksTo(1)));
 			KAIZOU = item("kaizou_cyalume", new KaizouItem(new Item.Properties().stacksTo(1)));
 			BD = item("live_bd", new BdItem(new Item.Properties().stacksTo(16)));
 			SENKOU_TICKET = item("senkou_ticket", new Item(new Item.Properties().stacksTo(16)));
@@ -141,6 +147,7 @@ public final class FanContent {
 			COMPLEX_BLUEPRINT = item("complex_blueprint", new VenueBlueprintItem("complex", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			STATION_BLUEPRINT = item("station_blueprint", new VenueBlueprintItem("station", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			MERCH_TENTS_BLUEPRINT = item("merch_tents_blueprint", new VenueBlueprintItem("merch_tents", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+			FES_BLUEPRINT = item("fes_blueprint", new VenueBlueprintItem("fes", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			FIELD_BLUEPRINT = item("field_blueprint", new VenueBlueprintItem("field", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 			OUTDOOR_BLUEPRINT = item("outdoor_blueprint", new VenueBlueprintItem("outdoor", new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
 		});

@@ -1,0 +1,20 @@
+{
+  "parent": "wotagei:live/root",
+  "display": {
+    "icon": {
+      "item": "wotagei:glowstick_white"
+    },
+    "title": {
+      "translate": "advancement.wotagei.jizo"
+    },
+    "description": {
+      "translate": "advancement.wotagei.jizo.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

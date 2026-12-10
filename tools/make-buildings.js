@@ -216,4 +216,53 @@ function freeField() {
   return v;
 }
 
-for (const v of [complex(), station(), merchTents(), freeField()]) v.save(ROOT);
+// ================================================================== 対バン・フェス（兩個舞台 + 美食攤 + 痛車展示）
+function fes() {
+  const v = new Venue('fes', 128, 14, 84);
+  for (let x = 0; x < 128; x++) for (let z = 0; z < 84; z++) {
+    const h = ((x * 73856093) ^ (z * 19349663)) >>> 0;
+    v.set(x, 0, z, z >= 62 ? PAVING : 'grass_block', z >= 62 ? {} : { snowy: 'false' });
+  }
+  // 兩個舞台: A 在西、B 在東（各自的演出卓只管自己附近的機關和ヲタ）
+  for (const [i, dx] of [0, 64].entries()) {
+    stageRig(v.shift(dx - 6, 0, 2), { sx0: 12, sx1: 50, D: 2, wallTop: 7, wingFloor: 'oak_planks', stageBlock: 'spruce_planks' });
+    v.fill(dx + 6, 1, 2, dx + 44, 9, 2, i ? 'blue_concrete' : 'red_concrete');
+    v.fill(dx + 10, 4, 3, dx + 40, 9, 3, 'wotagei:led_panel', { facing: 'south' });
+    v.fill(dx + 6, 11, 2, dx + 44, 11, 2, 'wotagei:truss', { axis: 'x' });
+    for (const x of [dx + 6, dx + 44]) v.fill(x, 1, 2, x, 10, 2, 'scaffolding', { bottom: 'false', distance: '0', waterlogged: 'false' });
+    for (const x of [dx + 1, dx + 3]) v.fill(x, 1, 10, x, 5, 10, 'wotagei:speaker', { facing: 'south' });
+    v.rail(dx + 1, 24, dx + 45, 24, 1, 'iron_bars');                                   // 柵（最前）
+    const cx = dx + 25;
+    for (const [x, z] of [[cx - 3, 44], [cx + 3, 44], [cx - 3, 48], [cx + 3, 48]]) v.fill(x, 1, z, x, 3, z, 'oak_fence', { north: 'false', south: 'false', east: 'false', west: 'false', waterlogged: 'false' });
+    v.fill(cx - 3, 4, 44, cx + 3, 4, 48, i ? 'light_blue_wool' : 'pink_wool');
+    v.set(cx, 1, 45, 'wotagei:show_console', { facing: 'north' });
+    barrel(v, cx + 1, 1, 46);
+    v.signAt(cx - 1, 1, 46, 8, i ? 'BLUE STAGE' : 'RED STAGE', 'タイムテーブル', '対バン');
+    // ヲタ: 一般 + 一般客 + 地蔵 2 隻在最前排
+    for (let k = 0; k < 14; k++) v.entity('wotagei:wota', dx + 10 + (k % 7) * 4, 1, 28 + Math.floor(k / 7) * 5);
+    for (const x of [dx + 16, dx + 30]) v.entity('wotagei:wota', x, 1, 25, { YakkaiKind: 6 });
+    v.entity('wotagei:staff', dx + 25, 1, 23);
+  }
+  // 美食攤（屋台）z 64..70
+  const FOOD = ['焼きそば', '唐揚げ', 'かき氷', 'ケバブ', 'ビール', 'フェス飯'];
+  FOOD.forEach((name, i) => {
+    const x0 = 6 + i * 20, x1 = x0 + 8;
+    for (const [x, z] of [[x0, 64], [x1, 64], [x0, 68], [x1, 68]]) v.fill(x, 1, z, x, 3, z, 'spruce_fence', { north: 'false', south: 'false', east: 'false', west: 'false', waterlogged: 'false' });
+    v.fill(x0, 4, 64, x1, 4, 68, i % 2 ? 'orange_wool' : 'white_wool');
+    v.fill(x0 + 1, 1, 64, x1 - 1, 1, 64, 'spruce_slab', { type: 'top', waterlogged: 'false' });
+    v.set(x0 + 3, 1, 66, 'smoker', { facing: 'north', lit: 'true' });
+    v.set(x0 + 5, 1, 66, 'campfire', { lit: 'true', signal_fire: 'false', waterlogged: 'false', facing: 'north' });
+    v.signAt(x0 + 4, 1, 63, 8, name, '屋台');
+  });
+  // 痛車展示（駐車場）z 74..82
+  const CARS = [[0xE83A7A, '推しは今日も尊い'], [0x3A8FE8, '全通確定'], [0xF2C230, '最前管理'], [0x7A3AE8, 'MIX命'], [0x3AE88F, '痛車部'], [0xFF7A30, '遠征中']];
+  CARS.forEach(([c, name], i) => {
+    v.entity('wotagei:itasha', 14 + i * 18, 1, 78, { CarColor: c, CustomName: JSON.stringify({ text: name }), Rotation: [180, 0] });
+    v.fill(10 + i * 18, 0, 74, 10 + i * 18, 0, 82, 'white_concrete');
+  });
+  v.signAt(4, 1, 73, 8, '痛車展示', 'お手を触れずに', '撮影OK');
+  v.signAt(64, 1, 60, 8, '集合場所', 'フェス', '開場前・終演後');
+  return v;
+}
+
+for (const v of [complex(), station(), merchTents(), freeField(), fes()]) v.save(ROOT);

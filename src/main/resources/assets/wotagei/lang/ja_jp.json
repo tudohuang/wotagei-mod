@@ -510,5 +510,22 @@
   "title.wotagei.camera_sub": "5秒以内に推しアピール（うちわ・旗・タオル・痛バ・缶バッジ）",
   "title.wotagei.fansa": "ファンサもらった！",
   "title.wotagei.fansa_sub": "推しがこっちを見た…！（缶バッジ 1 個）",
-  "announce.wotagei.camera": "モニターに %s が抜かれた！"
+  "announce.wotagei.camera": "モニターに %s が抜かれた！",
+  "item.wotagei.fes_blueprint": "対バン・フェス会場設計図",
+  "item.wotagei.oshi_note": "推し活手帳",
+  "tooltip.wotagei.oshi_note": "持ったまま終演すると自動で記録。参戦 %s 回（右クリックで読む）",
+  "message.wotagei.note_logged": "推し活手帳: %s 回目の参戦を記録",
+  "message.wotagei.note_header": "── 推し活手帳（全 %s 回）──",
+  "message.wotagei.note_empty": "まだ白紙。現場へ行こう！",
+  "title.wotagei.w_encore": "Wアンコール！",
+  "title.wotagei.w_encore_sub": "もう一曲！",
+  "call.wotagei.w_encore": "もう一回！",
+  "announce.wotagei.w_encore_no": "本日の公演はすべて終了いたしました。",
+  "advancement.wotagei.w_encore": "Wアンコール",
+  "advancement.wotagei.w_encore.desc": "アンコール後も呼び続けて、もう一度呼び戻す",
+  "advancement.wotagei.jizo": "地蔵が沸いた",
+  "advancement.wotagei.jizo.desc": "動かない地蔵にペンライトを渡す",
+  "kujaku.wotagei.strobe": "ストロボ（白）",
+  "kujaku.wotagei.strobe_rainbow": "ストロボ（虹）",
+  "block.wotagei.photo_panel": "写真パネル"
 }

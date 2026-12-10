@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "wotagei:block/photo_panel"
+    },
+    "facing=east": {
+      "model": "wotagei:block/photo_panel",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "wotagei:block/photo_panel",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "wotagei:block/photo_panel",
+      "y": 270
+    }
+  }
+}

@@ -83,7 +83,7 @@ tex('item/big_flag_pole', 16, 16, (x, y) => {
   if (Math.abs(cx) + Math.abs(cy) < 2.6) return W;
   return T;
 });
-for (const b of ['complex', 'station', 'merch_tents', 'field'])
+for (const b of ['complex', 'station', 'merch_tents', 'field', 'fes'])
   fs.copyFileSync(path.join(A, 'textures/item/arena_blueprint.png'), path.join(A, `textures/item/${b}_blueprint.png`));
 
 // 厄介幫召集令: 黑底紅字的紙
@@ -105,6 +105,13 @@ tex('entity/itasha', 128, 128, (x, y) => {
   return gray(0.9);
 });
 // 改造サイリウム（一束）、円盤、先行券、痛車キット
+tex('item/oshi_note', 16, 16, (x, y) => {
+  if (x < 3 || x > 12 || y < 1 || y > 14) return T;
+  if (x === 3) return [150, 40, 90];
+  if (x === 12 || y === 1 || y === 14) return [200, 70, 130];
+  if (y >= 5 && y <= 8 && x >= 6 && x <= 9 && !((x === 6 || x === 9) && y === 8) && !((x === 7 || x === 8) && y === 5)) return [255, 255, 255];
+  return [240, 110, 170];
+});
 tex('item/kaizou_cyalume', 16, 16, (x, y) => {
   const d = x + y - 15;
   if (y >= 11 && y <= 13 && x >= 2 && x <= 5) return [60, 60, 70];
@@ -175,8 +182,8 @@ const gen = (name, ...layers) => M(`item/${name}`, { parent: 'minecraft:item/gen
 gen('cheer_flag', 'cheer_flag', 'cheer_flag_pole');
 gen('big_flag', 'big_flag', 'big_flag_pole');
 gen('gang_call', 'gang_call');
-for (const n of ['kaizou_cyalume', 'live_bd', 'senkou_ticket', 'itasha_kit']) gen(n, n);
-for (const b of ['complex', 'station', 'merch_tents', 'field']) gen(`${b}_blueprint`, `${b}_blueprint`);
+for (const n of ['oshi_note', 'kaizou_cyalume', 'live_bd', 'senkou_ticket', 'itasha_kit']) gen(n, n);
+for (const b of ['complex', 'station', 'merch_tents', 'field', 'fes']) gen(`${b}_blueprint`, `${b}_blueprint`);
 M('block/stage_lift', { parent: 'minecraft:block/cube_bottom_top', textures: { top: 'wotagei:block/stage_lift_top', bottom: 'wotagei:block/stage_lift_side', side: 'wotagei:block/stage_lift_side' } });
 BS('stage_lift', { variants: { '': { model: 'wotagei:block/stage_lift' } } });
 M('block/station_sign', {
@@ -191,24 +198,47 @@ M('block/station_sign', {
   ],
 });
 BS('station_sign', { variants: Object.fromEntries(['north', 'east', 'south', 'west'].map((f, i) => [`facing=${f}`, i ? { model: 'wotagei:block/station_sign', y: i * 90 } : { model: 'wotagei:block/station_sign' }])) });
-for (const b of ['stage_lift', 'station_sign']) M(`item/${b}`, { parent: `wotagei:block/${b}` });
+tex('block/photo_panel', 16, 16, (x, y) => (x === 0 || y === 0 || x === 15 || y === 15) ? gray(0.25) : gray(0.12));
+M('block/photo_panel', { parent: 'minecraft:block/block', textures: { particle: 'wotagei:block/photo_panel', t: 'wotagei:block/photo_panel' },
+  elements: [{ from: [0, 0, 15], to: [16, 16, 16], faces: Object.fromEntries(['north', 'south', 'east', 'west', 'up', 'down'].map(f => [f, { texture: '#t' }])) }] });
+BS('photo_panel', { variants: Object.fromEntries(['north', 'east', 'south', 'west'].map((f, i) => [`facing=${f}`, i ? { model: 'wotagei:block/photo_panel', y: i * 90 } : { model: 'wotagei:block/photo_panel' }])) });
+for (const b of ['stage_lift', 'station_sign', 'photo_panel']) M(`item/${b}`, { parent: `wotagei:block/${b}` });
 
 // ================================================================== 資料
-for (const b of ['stage_lift', 'station_sign'])
+for (const b of ['stage_lift', 'station_sign', 'photo_panel'])
   out(path.join(D, `loot_tables/blocks/${b}.json`), { type: 'minecraft:block', pools: [{ rolls: 1, entries: [{ type: 'minecraft:item', name: `wotagei:${b}` }], conditions: [{ condition: 'minecraft:survives_explosion' }] }] });
 const R = (name, data) => out(path.join(D, `recipes/${name}.json`), { category: 'misc', ...data });
 const ing = v => v.startsWith('#') ? { tag: v.slice(1) } : { item: v };
 const shaped = (name, pattern, key, id, count = 1) => R(name, { type: 'minecraft:crafting_shaped', pattern, key: Object.fromEntries(Object.entries(key).map(([k, v]) => [k, ing(v)])), result: count > 1 ? { item: id, count } : { item: id } });
+R('oshi_note', { type: 'minecraft:crafting_shapeless', ingredients: [ing('minecraft:book'), ing('minecraft:pink_dye')], result: { item: 'wotagei:oshi_note' } });
 R('gang_call', { type: 'minecraft:crafting_shapeless', ingredients: [ing('minecraft:paper'), ing('minecraft:black_dye'), ing('minecraft:red_dye')], result: { item: 'wotagei:gang_call' } });
 shaped('kaizou_cyalume', ['GGG', 'GSG', ' T '], { G: 'minecraft:glowstone_dust', S: '#wotagei:glowsticks', T: 'minecraft:string' }, 'wotagei:kaizou_cyalume');
 shaped('itasha_kit', [' P ', 'IMI'], { P: 'minecraft:paper', I: 'minecraft:iron_ingot', M: 'minecraft:minecart' }, 'wotagei:itasha_kit');
 shaped('cheer_flag', ['SWW', 'SWW', 'S  '], { S: 'minecraft:stick', W: 'minecraft:white_wool' }, 'wotagei:cheer_flag');
 shaped('big_flag', ['SWW', 'SWW', 'SWW'], { S: 'minecraft:bamboo', W: 'minecraft:white_wool' }, 'wotagei:big_flag');
 shaped('stage_lift', ['III', 'PRP'], { I: 'minecraft:iron_ingot', P: 'minecraft:piston', R: 'minecraft:redstone' }, 'wotagei:stage_lift', 3);
+shaped('photo_panel', ['PPP', 'PGP', 'PPP'], { P: 'minecraft:paper', G: 'minecraft:glow_ink_sac' }, 'wotagei:photo_panel', 4);
 shaped('station_sign', ['WGW', ' S '], { W: 'minecraft:white_concrete', G: 'minecraft:green_dye', S: 'minecraft:iron_bars' }, 'wotagei:station_sign');
 
 // ================================================================== 語言
 const L = {
+  'block.wotagei.photo_panel': ['寫真パネル（圖片看板）', '写真面板（图片看板）', 'Photo Panel', '写真パネル'],
+  'item.wotagei.fes_blueprint': ['対バン・フェス會場設計圖', '対バン・音乐节会场设计图', 'Festival Grounds Blueprint', '対バン・フェス会場設計図'],
+  'item.wotagei.oshi_note': ['推し活手帳', '追星手帐', 'Oshi Diary', '推し活手帳'],
+  'tooltip.wotagei.oshi_note': ['帶在身上看完一場會自動記錄。參戰 %s 場（右鍵翻閱）', '带在身上看完一场会自动记录。参战 %s 场（右键翻阅）', 'Auto-logs every show you attend. Shows: %s (right-click to read)', '持ったまま終演すると自動で記録。参戦 %s 回（右クリックで読む）'],
+  'message.wotagei.note_logged': ['推し活手帳: 第 %s 場參戰記錄好了', '追星手帐：第 %s 场参战记录好了', 'Oshi diary: show #%s logged', '推し活手帳: %s 回目の参戦を記録'],
+  'message.wotagei.note_header': ['── 推し活手帳（共 %s 場）──', '── 追星手帐（共 %s 场）──', '── Oshi Diary (%s shows) ──', '── 推し活手帳（全 %s 回）──'],
+  'message.wotagei.note_empty': ['還是空白的。去看一場吧！', '还是空白的。去看一场吧！', 'Still empty. Go see a show!', 'まだ白紙。現場へ行こう！'],
+  'title.wotagei.w_encore': ['Wアンコール！', '二次安可！', 'Double Encore!', 'Wアンコール！'],
+  'title.wotagei.w_encore_sub': ['喊回來了！再一首！', '喊回来了！再一首！', 'They came back! One more song!', 'もう一曲！'],
+  'call.wotagei.w_encore': ['もう一回！', 'もう一回！', 'One more time!', 'もう一回！'],
+  'announce.wotagei.w_encore_no': ['本日の公演はすべて終了いたしました。', '本日の公演はすべて終了いたしました。', 'Today\u0027s show has ended. Thank you!', '本日の公演はすべて終了いたしました。'],
+  'advancement.wotagei.w_encore': ['Wアンコール', '二次安可', 'Double Encore', 'Wアンコール'],
+  'advancement.wotagei.w_encore.desc': ['安可結束後繼續喊，把演出者喊回來', '安可结束后继续喊，把演出者喊回来', 'Keep calling after the encore until they come back', 'アンコール後も呼び続けて、もう一度呼び戻す'],
+  'advancement.wotagei.jizo': ['地蔵が沸いた', '地藏沸腾了', 'The Statue Moved', '地蔵が沸いた'],
+  'advancement.wotagei.jizo.desc': ['把螢光棒塞給一動也不動的地蔵ヲタ', '把荧光棒塞给一动也不动的地藏宅', 'Hand a glowstick to a motionless “jizo” fan', '動かない地蔵にペンライトを渡す'],
+  'kujaku.wotagei.strobe': ['頻閃（白）', '频闪（白）', 'Strobe (white)', 'ストロボ（白）'],
+  'kujaku.wotagei.strobe_rainbow': ['頻閃（彩虹）', '频闪（彩虹）', 'Strobe (rainbow)', 'ストロボ（虹）'],
   'item.wotagei.kaizou_cyalume': ['改造サイリウム', '改造荧光棒', 'Modded Cyalume Bundle', '改造サイリウム'],
   'tooltip.wotagei.kaizou': ['超亮的一束。揮的時候面向你的人會被閃到（光害）。違規: スタッフ會沒收', '超亮的一束。挥的时候面向你的人会被闪到（光害）。违规：工作人员会没收', 'Blinding bundle. Dazzles people facing you. Banned: staff will confiscate it', '超高輝度の束。正面の人がまぶしい（光害）。禁止: スタッフに没収される'],
   'message.wotagei.kougai': ['好刺眼！光害！', '好刺眼！光害！', 'Too bright! Light pollution!', 'まぶしい！光害！'],

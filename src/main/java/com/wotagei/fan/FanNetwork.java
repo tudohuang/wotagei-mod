@@ -105,6 +105,11 @@ public final class FanNetwork {
 		static SetUchiwa read(FriendlyByteBuf b) { return new SetUchiwa(b.readBoolean(), b.readUtf(64)); }
 	}
 
+	public record SetPhoto(BlockPos pos, String image, int w, int h, boolean glow) implements Net.Msg {
+		public void write(FriendlyByteBuf b) { b.writeBlockPos(pos); b.writeUtf(image, 1024); b.writeVarInt(w); b.writeVarInt(h); b.writeBoolean(glow); }
+		static SetPhoto read(FriendlyByteBuf b) { return new SetPhoto(b.readBlockPos(), b.readUtf(1024), b.readVarInt(), b.readVarInt(), b.readBoolean()); }
+	}
+
 	public record SetStandText(BlockPos pos, String l0, String l1, String l2) implements Net.Msg {
 		public void write(FriendlyByteBuf b) { b.writeBlockPos(pos); b.writeUtf(l0, 64); b.writeUtf(l1, 64); b.writeUtf(l2, 64); }
 		static SetStandText read(FriendlyByteBuf b) { return new SetStandText(b.readBlockPos(), b.readUtf(64), b.readUtf(64), b.readUtf(64)); }
@@ -248,6 +253,10 @@ public final class FanNetwork {
 			if (t.length() > UCHIWA_MAX) t = t.substring(0, UCHIWA_MAX);
 			if (t.isEmpty()) FanContent.UCHIWA_TEXT.remove(s);
 			else FanContent.UCHIWA_TEXT.set(s, t);
+		});
+		Net.c2s(SetPhoto.class, SetPhoto::read, (msg, player) -> {
+			if (player.blockPosition().distSqr(msg.pos()) > 12 * 12) return;
+			if (player.level().getBlockEntity(msg.pos()) instanceof PhotoPanelBlockEntity be) be.set(msg.image(), msg.w(), msg.h(), msg.glow());
 		});
 		Net.c2s(SetStandText.class, SetStandText::read, (msg, player) -> {
 			if (player.blockPosition().distSqr(msg.pos()) > 8 * 8) return;

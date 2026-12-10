@@ -52,6 +52,8 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 	public static final int CASUAL = 4;
 	/** 厄介幫: 一團人一起 MIX、開圈、衝浪、二踏、拿孔雀打藝；穿黑色大字T，散場在場外一起「右上左下」 */
 	public static final int GANG = 5;
+	/** 地蔵: 演出中不揮不喊、一動也不動。拿螢光棒對他右鍵可以讓他「沸く」 */
+	public static final int JIZO = 6;
 	/** 幫派編號（同一團一樣）和據點（開圈、衝浪的中心） */
 	public int gang;
 	public BlockPos gangAnchor;
@@ -945,7 +947,10 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 				mob.yBodyRot = yaw;
 				mob.yHeadRot = yaw;
 			}
-			if (show.phase == com.wotagei.fan.ShowManager.ENCORE_CALL) {
+			if (mob.kind() == JIZO) {
+				if (mob.isDancing()) mob.stopDance();
+				if (mob.getRandom().nextInt(1200) == 0) com.wotagei.fan.FanNetwork.shout(mob, "……");
+			} else if (show.phase == com.wotagei.fan.ShowManager.ENCORE_CALL) {
 				if (mob.isDancing()) mob.stopDance();
 			} else if (mob.rogue()) {
 				// 厄介脫序中: 不跟全場，打自己的禁止動作
@@ -1286,6 +1291,18 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 			}
 			return net.minecraft.world.InteractionResult.CONSUME;
 		}
+		// 地蔵 + 螢光棒: 把棒子塞給他 →「沸いた！」變成普通ヲタ
+		if (kind() == JIZO && held.getItem() instanceof GlowstickItem && !(held.getItem() instanceof com.wotagei.fan.KaizouItem)) {
+			if (level().isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
+			setKind(NORMAL);
+			setItemInHand(InteractionHand.MAIN_HAND, held.copyWithCount(1));
+			if (!player.getAbilities().instabuild) held.shrink(1);
+			com.wotagei.fan.FanNetwork.shout(this, "沸いた！！");
+			((net.minecraft.server.level.ServerLevel) level()).sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 2, getZ(), 12, 0.4, 0.4, 0.4, 0);
+			level().playSound(null, blockPosition(), WotaSounds.YES, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, getVoicePitch());
+			if (player instanceof net.minecraft.server.level.ServerPlayer sp) com.wotagei.live.LiveAdvancements.award(sp, "jizo");
+			return net.minecraft.world.InteractionResult.CONSUME;
+		}
 		boolean plushie = WajuCompat.isPlushie(held);
 		if (!held.is(com.wotagei.live.LiveContent.CAN_BADGE) && !plushie) return super.mobInteract(player, hand);
 		if (level().isClientSide) return net.minecraft.world.InteractionResult.SUCCESS;
@@ -1320,7 +1337,8 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 		if (kind() == NORMAL) {
 			int roll = getRandom().nextInt(100);
 			if (roll < 30) setKind(CASUAL);
-			else if (roll < 40) setKind(1 + getRandom().nextInt(3));
+			else if (roll < 35) setKind(JIZO);
+			else if (roll < 45) setKind(1 + getRandom().nextInt(3));
 		}
 		equipGlow(getRandom(), level.getLevel().getGameTime());
 		equipped = true;
@@ -1328,6 +1346,7 @@ public class WotaMob extends net.minecraft.world.entity.PathfinderMob {
 	}
 
 	private void equipGlow(RandomSource random, long gameTime) {
+		if (kind() == JIZO) return;   // 地蔵: 空手
 		ItemStack main, off;
 		int roll = random.nextInt(100);
 		List<GlowstickItem> sticks = new ArrayList<>(WotageiMod.GLOWSTICKS.values());
